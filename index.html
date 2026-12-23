@@ -27,6 +27,12 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
+    <!-- OCR & Document Parsing Libraries for Import Biên Bản Bàn Giao -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://unpkg.com/mammoth/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+
     <style>
         /* --- RESET & ENTERPRISE TELEMETRY VARIABLES --- */
         :root {
@@ -607,6 +613,206 @@
         }
         textarea { resize: vertical; min-height: 85px; font-family: var(--font-mono); line-height: 1.5;}
 
+        /* --- IMPORT BIÊN BẢN BÀN GIAO --- */
+        .import-panel {
+            background: #f8fafc;
+            border: 1px dashed #0284c7;
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            margin-bottom: 22px;
+        }
+        .import-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .import-panel-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--navy-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .import-actions-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn-import {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background-color: #ffffff;
+            color: #0369a1;
+            border: 1px solid #0284c7;
+            padding: 9px 15px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: none;
+        }
+        .btn-import:hover {
+            background-color: #e0f2fe;
+        }
+        .import-status {
+            margin-top: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #0369a1;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+        .import-preview {
+            margin-top: 12px;
+            padding: 12px 14px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: var(--radius-md);
+            font-size: 12.5px;
+            color: var(--text-dark);
+            display: none;
+        }
+        .import-raw-toggle {
+            font-size: 12px;
+            color: #0284c7;
+            cursor: pointer;
+            text-decoration: underline;
+            font-weight: 600;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        .batch-queue-box {
+            margin-top: 14px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            display: none;
+        }
+        .batch-queue-header {
+            padding: 10px 14px;
+            background: #f1f5f9;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--navy-dark);
+        }
+        .batch-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+        }
+        .batch-table th {
+            position: static;
+            padding: 8px 10px;
+            font-size: 11px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .batch-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+        .batch-table tr.batch-warn { background: #fffbeb; }
+        .batch-table tr.batch-err { background: #fef2f2; }
+        .batch-table select, .batch-table input[type="text"] {
+            padding: 5px 8px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+        .btn-word {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background-color: #1d4ed8;
+            color: #ffffff;
+            border: 1px solid #1e40af;
+            padding: 11px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
+            transition: none;
+        }
+        .btn-word:hover { background-color: #1e40af; }
+        .action-btn.word {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+        }
+        .action-btn.word:hover { background: #dbeafe; }
+
+        /* --- ĐỀ XUẤT LUÂN CHUYỂN ĐỊNH KỲ 3 THÁNG --- */
+        .rotation-banner {
+            background: linear-gradient(to right, #f0f9ff, #ffffff);
+            border: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+            border-radius: var(--radius-lg);
+            padding: 18px 22px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+        .rotation-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+        .rotation-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .rotation-route {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--navy-dark);
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .rotation-officers {
+            font-size: 13px;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+        .rotation-seals {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #0369a1;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            word-break: break-word;
+        }
+
         /* --- BUTTONS --- */
         .btn { 
             display: inline-flex; align-items: center; justify-content: center; gap: 8px; 
@@ -773,6 +979,13 @@
                         Điều Chuyển & Bàn Giao
                     </div>
                 </div>
+                <div class="nav-item" onclick="switchTab('rotation')" id="nav-rotation">
+                    <div class="nav-item-left">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                        Đề Xuất Luân Chuyển 3T
+                    </div>
+                    <span class="nav-badge" style="background:rgba(14,165,233,0.2); color:#7dd3fc; border-color:rgba(56,189,248,0.4);">Q</span>
+                </div>
                 <div class="nav-item" onclick="switchTab('history')" id="nav-history">
                     <div class="nav-item-left">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -781,7 +994,7 @@
                 </div>
             </div>
             <div class="sidebar-footer">
-                TELEMETRY SEAL SYSTEM v9.5<br>Phân quyền khóa hồ sơ QĐ 2246
+                TELEMETRY SEAL SYSTEM v10.3<br>Phân quyền khóa hồ sơ QĐ 2246
                 <button class="btn-logout" onclick="handleLogout()">Đăng Xuất Phiên</button>
             </div>
         </div>
@@ -917,9 +1130,41 @@
             appId: "1:389366579899:web:9f8e43e3ca0a83fe9b841e"
         };
 
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
-        const dbRef = db.ref('seal_management_v8');
+        let db = null;
+        let dbRef = null;
+        let isFirebaseAvailable = false;
+
+        try {
+            if (typeof firebase !== 'undefined' && firebase.initializeApp && firebase.database) {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.database();
+                dbRef = db.ref('seal_management_v8');
+                isFirebaseAvailable = true;
+            } else {
+                console.warn("Firebase SDK chưa sẵn sàng (chế độ Offline). Hệ thống sẽ dùng dữ liệu cục bộ.");
+            }
+        } catch (err) {
+            console.warn("Không thể khởi tạo Firebase (chế độ Offline):", err);
+            isFirebaseAvailable = false;
+        }
+
+        function updateConnectionBadge() {
+            const pill = document.querySelector('.status-pill');
+            if (!pill) return;
+            if (!navigator.onLine || !isFirebaseAvailable) {
+                pill.textContent = 'OFFLINE (LƯU CỤC BỘ)';
+                pill.style.background = 'var(--warning-bg)';
+                pill.style.color = 'var(--warning-text)';
+                pill.style.borderColor = 'var(--warning-border)';
+            } else {
+                pill.textContent = 'GPS REALTIME ONLINE';
+                pill.style.background = 'var(--success-bg)';
+                pill.style.color = 'var(--success-text)';
+                pill.style.borderColor = 'var(--success-border)';
+            }
+        }
+        window.addEventListener('online', updateConnectionBadge);
+        window.addEventListener('offline', updateConnectionBadge);
 
         const LOCATIONS = [
             'Văn phòng GSKS',
@@ -995,20 +1240,20 @@
         let listFilterMode = 'all';
 
         const RAW_SEAL_DATA = `1 | HCM811 | KHO CFS PHƯỚC LONG 3 | 000902885 | 2020
-2 | HCM812 | KHO CFS PHƯỚC LONG 3 | 000902883 | 2020
+2 | HCM812 | Văn phòng GSKS | 000902883 | 2020
 3 | HCM813 | KHO CFS PHƯỚC LONG 3 | 000902922 | 2020
 4 | HCM814 | KHO CFS PHƯỚC LONG 3 | 000902929 | 2020
 5 | HCM815 | KHO CFS PHƯỚC LONG 3 | 000902864 | 2020
 6 | HCM816 | KHO CFS PHƯỚC LONG 3 | 000902891 | 2020
-7 | HCM817 | KHO CFS PHƯỚC LONG 3 | 000902910 | 2020
+7 | HCM817 | Văn phòng GSKS | 000902910 | 2020
 8 | HCM818 | KHO CFS PHƯỚC LONG 3 | 000902909 | 2020
 9 | HCM819 | KHO CFS PHƯỚC LONG 3 | 000902895 | 2020
 10 | HCM820 | KHO CFS PHƯỚC LONG 3 | 000902906 | 2020
 11 | HCM821 | KHO TRANSIMEX | 000902907 | 2020
-12 | HCM822 | KHO TRANSIMEX | 000902886 | 2020
+12 | HCM822 | ICD PHƯỚC LONG 1 | 000902886 | 2020
 13 | HCM823 | KHO TRANSIMEX | 000902888 | 2020
-14 | HCM824 | ICD PHƯỚC LONG 1 | 000902962 | 2020
-15 | HCM825 | ICD PHƯỚC LONG 1 | 000902887 | 2020
+14 | HCM824 | KHO TRANSIMEX | 000902962 | 2020
+15 | HCM825 | ICD PHƯỚC LONG 3 | 000902887 | 2020
 16 | HCM826 | ICD PHƯỚC LONG 3 | 000902920 | 2020
 17 | HCM827 | ICD TANAMEXCO | 000902892 | 2020
 18 | HCM828 | ICD PHƯỚC LONG 3 | 000902916 | 2020
@@ -1021,7 +1266,7 @@
 25 | HCM835 | ICD PHƯỚC LONG 3 | 000902927 | 2020
 26 | HCM836 | ICD PHƯỚC LONG 3 | 000902921 | 2020
 27 | HCM837 | ICD PHƯỚC LONG 3 | 000902903 | 2020
-28 | HCM838 | ICD PHƯỚC LONG 3 | 000902908 | 2020
+28 | HCM838 | Văn phòng GSKS | 000902908 | 2020
 29 | HCM839 | ICD PHƯỚC LONG 3 | 000902902 | 2020
 30 | HCM840 | ICD PHƯỚC LONG 3 | 000902901 | 2020
 31 | HCM841 | ICD PHƯỚC LONG 3 | 000968541 | 2020
@@ -1031,7 +1276,7 @@
 35 | HCM845 | ICD PHƯỚC LONG 3 | 000968570 | 2022
 36 | HCM846 | ICD TRANSIMEX | 000968539 | 2022
 37 | HCM847 | ICD TRANSIMEX | 000968572 | 2022
-38 | HCM848 | ICD TRANSIMEX | 000968598 | 2022
+38 | HCM848 | Văn phòng GSKS | 000968598 | 2022
 39 | HCM849 | ICD TRANSIMEX | 000968577 | 2022
 40 | HCM850 | ICD TRANSIMEX | 000968580 | 2022
 41 | HCM851 | ICD TRANSIMEX | 000968537 | 2022
@@ -1057,7 +1302,7 @@
 61 | HCM871 | KHO TRANSIMEX | 000968573 | 2022
 62 | HCM872 | KHO TRANSIMEX | 000968534 | 2022
 63 | HCM873 | KHO TRANSIMEX | 000968589 | 2022
-64 | HCM874 | KHO TRANSIMEX | 000968558 | 2022
+64 | HCM874 | Văn phòng GSKS | 000968558 | 2022
 65 | HCM875 | KHO TRANSIMEX | 000968588 | 2022
 66 | HCM876 | KHO TRANSIMEX | 000968542 | 2022
 67 | HCM877 | KHO TRANSIMEX | 000968576 | 2022
@@ -1071,7 +1316,7 @@
 75 | HCM885 | ICD TANAMEXCO | 000968587 | 2022
 76 | HCM886 | ICD PHƯỚC LONG 3 | 000968581 | 2022
 77 | HCM887 | ICD PHƯỚC LONG 3 | 000968535 | 2022
-78 | HCM888 | ICD PHƯỚC LONG 3 | 000968530 | 2022
+78 | HCM888 | ICD PHƯỚC LONG 1 | 000968530 | 2022
 79 | HCM889 | ICD PHƯỚC LONG 3 | 000968538 | 2022
 80 | HCM890 | ICD PHƯỚC LONG 3 | 000968553 | 2022
 81 | HCM891 | ICD PHƯỚC LONG 3 | 000968560 | 2022
@@ -1084,66 +1329,66 @@
 88 | HCM898 | ICD PHƯỚC LONG 3 | 000968600 | 2022
 89 | HCM899 | ICD PHƯỚC LONG 3 | 000968561 | 2022
 90 | HCM900 | ICD PHƯỚC LONG 3 | 000968628 | 2022
-91 | HCM001 | ICD PHƯỚC LONG 3 | 000968624 | 2022
-92 | HCM002 | ICD PHƯỚC LONG 3 | 000968618 | 2022
-93 | HCM003 | ICD PHƯỚC LONG 3 | 000968634 | 2022
-94 | HCM004 | ICD TRANSIMEX | 000968633 | 2022
-95 | HCM005 | ICD PHƯỚC LONG 3 | 000968612 | 2022
-96 | HCM006 | ICD TRANSIMEX | 000968615 | 2022
-97 | HCM007 | ICD PHƯỚC LONG 3 | 000968626 | 2022
-98 | HCM008 | KHO TRANSIMEX | 000968616 | 2022
-99 | HCM009 | KHO TRANSIMEX | 000968632 | 2022
-100 | HCM010 | ICD TRANSIMEX | 000968595 | 2022
-101 | HCM011 | ICD PHƯỚC LONG 3 | 000968593 | 2022
-102 | HCM012 | KHO TRANSIMEX | 000968610 | 2022
-103 | HCM013 | ICD PHƯỚC LONG 3 | 000968606 | 2022
-104 | HCM014 | ICD TRANSIMEX | 000968631 | 2022
-105 | HCM015 | ICD PHƯỚC LONG 3 | 000968607 | 2022
-106 | HCM031 | ICD PHƯỚC LONG 3 | 000968617 | 2022
-107 | HCM032 | KHO TRANSIMEX | 000968614 | 2022
-108 | HCM033 | ICD PHƯỚC LONG 3 | 000968605 | 2022
-109 | HCM034 | ICD SOTRANS | 000968594 | 2022
-110 | HCM035 | ICD PHƯỚC LONG 3 | 000968611 | 2022
-111 | HCM036 | ICD PHƯỚC LONG 3 | 000968596 | 2022
-112 | HCM037 | ICD PHƯỚC LONG 3 | 000968554 | 2022
-113 | HCM038 | ICD SOTRANS | 000968582 | 2022
-114 | HCM039 | ICD PHƯỚC LONG 3 | 000968532 | 2022
-115 | HCM040 | ICD PHƯỚC LONG 3 | 000968545 | 2022
-116 | HCM041 | ICD PHƯỚC LONG 3 | 000968569 | 2022
-117 | HCM042 | KHO TRANSIMEX | 000968601 | 2022
-118 | HCM043 | ICD PHƯỚC LONG 3 | 000968529 | 2022
-119 | HCM045 | ICD PHƯỚC LONG 3 | 000968548 | 2022
-120 | HCM046 | ICD TRANSIMEX | 000968585 | 2022
-121 | HCM047 | KHO TRANSIMEX | 000968549 | 2022
-122 | HCM049 | ICD PHƯỚC LONG 3 | 000968543 | 2022
-123 | HCM055 | KHO TRANSIMEX | 000968625 | 2022
-124 | HCM056 | ICD SOTRANS | 000968609 | 2022
-125 | HCM057 | ICD PHƯỚC LONG 3 | 000968622 | 2022
-126 | HCM019 | ICD PHƯỚC LONG 3 | 000968597 | 2022
-127 | HCM023 | ICD PHƯỚC LONG 3 | 000968620 | 2022
-128 | HCM026 | ICD SOTRANS | 000968630 | 2022
-129 | HCM028 | ICD TRANSIMEX | 000968604 | 2022
-130 | HCM030 | ICD TRANSIMEX | 000968627 | 2022
+91 | HCM001 | Văn phòng GSKS | 000968624 | 2022
+92 | HCM002 | Văn phòng GSKS | 000968618 | 2022
+93 | HCM003 | Văn phòng GSKS | 000968634 | 2022
+94 | HCM004 | Văn phòng GSKS | 000968633 | 2022
+95 | HCM005 | Văn phòng GSKS | 000968612 | 2022
+96 | HCM006 | Văn phòng GSKS | 000968615 | 2022
+97 | HCM007 | Văn phòng GSKS | 000968626 | 2022
+98 | HCM008 | Văn phòng GSKS | 000968616 | 2022
+99 | HCM009 | Văn phòng GSKS | 000968632 | 2022
+100 | HCM010 | Văn phòng GSKS | 000968595 | 2022
+101 | HCM011 | Văn phòng GSKS | 000968593 | 2022
+102 | HCM012 | Văn phòng GSKS | 000968610 | 2022
+103 | HCM013 | Văn phòng GSKS | 000968606 | 2022
+104 | HCM014 | Văn phòng GSKS | 000968631 | 2022
+105 | HCM015 | Văn phòng GSKS | 000968607 | 2022
+106 | HCM031 | Văn phòng GSKS | 000968617 | 2022
+107 | HCM032 | Văn phòng GSKS | 000968614 | 2022
+108 | HCM033 | Văn phòng GSKS | 000968605 | 2022
+109 | HCM034 | Văn phòng GSKS | 000968594 | 2022
+110 | HCM035 | Văn phòng GSKS | 000968611 | 2022
+111 | HCM036 | Văn phòng GSKS | 000968596 | 2022
+112 | HCM037 | Văn phòng GSKS | 000968554 | 2022
+113 | HCM038 | Văn phòng GSKS | 000968582 | 2022
+114 | HCM039 | Văn phòng GSKS | 000968532 | 2022
+115 | HCM040 | Văn phòng GSKS | 000968545 | 2022
+116 | HCM041 | Văn phòng GSKS | 000968569 | 2022
+117 | HCM042 | Văn phòng GSKS | 000968601 | 2022
+118 | HCM043 | Văn phòng GSKS | 000968529 | 2022
+119 | HCM045 | Văn phòng GSKS | 000968548 | 2022
+120 | HCM046 | Văn phòng GSKS | 000968585 | 2022
+121 | HCM047 | Văn phòng GSKS | 000968549 | 2022
+122 | HCM049 | Văn phòng GSKS | 000968543 | 2022
+123 | HCM055 | Văn phòng GSKS | 000968625 | 2022
+124 | HCM056 | Văn phòng GSKS | 000968609 | 2022
+125 | HCM057 | Văn phòng GSKS | 000968622 | 2022
+126 | HCM019 | Văn phòng GSKS | 000968597 | 2022
+127 | HCM023 | Văn phòng GSKS | 000968620 | 2022
+128 | HCM026 | Văn phòng GSKS | 000968630 | 2022
+129 | HCM028 | Văn phòng GSKS | 000968604 | 2022
+130 | HCM030 | Văn phòng GSKS | 000968627 | 2022
 131 | HCM971 | ICD PHƯỚC LONG 3 | 000968685 | 2022
 132 | HCM972 | ICD PHƯỚC LONG 3 | 000968679 | 2022
 133 | HCM973 | ICD PHƯỚC LONG 3 | 000968686 | 2022
 134 | HCM974 | ICD PHƯỚC LONG 3 | 000968675 | 2022
 135 | HCM975 | ICD PHƯỚC LONG 3 | 000968621 | 2022
-136 | HCM976 | KHO TRANSIMEX | 000968657 | 2022
+136 | HCM976 | Văn phòng GSKS | 000968657 | 2022
 137 | HCM977 | KHO TRANSIMEX | 000968619 | 2022
 138 | HCM978 | KHO TRANSIMEX | 000968650 | 2022
 139 | HCM979 | KHO TRANSIMEX | 000968674 | 2022
 140 | HCM980 | KHO TRANSIMEX | 000968668 | 2022
-141 | HCM044 | Bộ phận Thủ tục HHXNK | 000902889 | 2022
-142 | HCM048 | Bộ phận Thủ tục HHXNK | 000902899 | 2022
-143 | HCM050 | Bộ phận Thủ tục HHXNK | 000902896 | 2022
-144 | HCM051 | Bộ phận Thủ tục HHXNK | 000902924 | 2022
-145 | HCM052 | Bộ phận Thủ tục HHXNK | 000902923 | 2022
-146 | HCM053 | Bộ phận Thủ tục HHXNK | 000902884 | 2022
-147 | HCM054 | Bộ phận Thủ tục HHXNK | 000902893 | 2022
-148 | HCM058 | Bộ phận Thủ tục HHXNK | 000902900 | 2022
-149 | HCM059 | Bộ phận Thủ tục HHXNK | 000902904 | 2022
-150 | HCM060 | Bộ phận Thủ tục HHXNK | 000902919 | 2022
+141 | HCM044 | Văn phòng GSKS | 000902889 | 2022
+142 | HCM048 | Văn phòng GSKS | 000902899 | 2022
+143 | HCM050 | Văn phòng GSKS | 000902896 | 2022
+144 | HCM051 | Văn phòng GSKS | 000902924 | 2022
+145 | HCM052 | Văn phòng GSKS | 000902923 | 2022
+146 | HCM053 | Văn phòng GSKS | 000902884 | 2022
+147 | HCM054 | Văn phòng GSKS | 000902893 | 2022
+148 | HCM058 | Văn phòng GSKS | 000902900 | 2022
+149 | HCM059 | Văn phòng GSKS | 000902904 | 2022
+150 | HCM060 | Văn phòng GSKS | 000902919 | 2022
 151 | HCM801 | Bộ phận Thủ tục HHXNK | 000902890 | 2022
 152 | HCM802 | Bộ phận Thủ tục HHXNK | 000902911 | 2022
 153 | HCM803 | Bộ phận Thủ tục HHXNK | 000902894 | 2022
@@ -1155,8 +1400,17 @@
 159 | HCM809 | Bộ phận Thủ tục HHXNK | 000902932 | 2022
 160 | HCM810 | Bộ phận Thủ tục HHXNK | 000902925 | 2022`;
 
-        const LATEST_INVENTORY_SYNC_ID = 'sync_20261117_v2';
+        const LATEST_INVENTORY_SYNC_ID = 'sync_20261221_cv1891_v2';
         const INITIAL_IMPORTED_TRANSACTIONS = [
+            {
+                id: 'TXN-INIT-7',
+                time: 'Đã thanh lý (QĐ 2246)',
+                from: 'Bộ phận Thủ tục HHXNK',
+                to: 'Văn phòng GSKS',
+                qty: 10,
+                receiver: 'Hoàn tất thanh lý theo QĐ 2246/QĐ-HQKV2',
+                details: 'HCM044, HCM048, HCM050, HCM051, HCM052, HCM053, HCM054, HCM058, HCM059, HCM060'
+            },
             {
                 id: 'TXN-INIT-6',
                 time: 'Hồ sơ bàn giao (Kiểm kê)',
@@ -1214,20 +1468,20 @@
         ];
         const LATEST_INVENTORY_MAP = {
             "HCM811": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902885", year: "2020", note: "", sn: "", model: "" },
-            "HCM812": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902883", year: "2020", note: "", sn: "", model: "" },
+            "HCM812": { location: "Văn phòng GSKS", assetCode: "000902883", year: "2020", note: "", sn: "", model: "" },
             "HCM813": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902922", year: "2020", note: "", sn: "", model: "" },
             "HCM814": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902929", year: "2020", note: "", sn: "", model: "" },
             "HCM815": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902864", year: "2020", note: "", sn: "", model: "" },
             "HCM816": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902891", year: "2020", note: "", sn: "", model: "" },
-            "HCM817": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902910", year: "2020", note: "", sn: "", model: "" },
+            "HCM817": { location: "Văn phòng GSKS", assetCode: "000902910", year: "2020", note: "", sn: "", model: "" },
             "HCM818": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902909", year: "2020", note: "", sn: "", model: "" },
             "HCM819": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902895", year: "2020", note: "", sn: "", model: "" },
             "HCM820": { location: "KHO CFS PHƯỚC LONG 3", assetCode: "000902906", year: "2020", note: "", sn: "", model: "" },
             "HCM821": { location: "KHO TRANSIMEX", assetCode: "000902907", year: "2020", note: "", sn: "", model: "" },
-            "HCM822": { location: "KHO TRANSIMEX", assetCode: "000902886", year: "2020", note: "", sn: "", model: "" },
+            "HCM822": { location: "ICD PHƯỚC LONG 1", assetCode: "000902886", year: "2020", note: "", sn: "", model: "" },
             "HCM823": { location: "KHO TRANSIMEX", assetCode: "000902888", year: "2020", note: "", sn: "", model: "" },
-            "HCM824": { location: "ICD PHƯỚC LONG 1", assetCode: "000902962", year: "2020", note: "", sn: "", model: "" },
-            "HCM825": { location: "ICD PHƯỚC LONG 1", assetCode: "000902887", year: "2020", note: "", sn: "", model: "" },
+            "HCM824": { location: "KHO TRANSIMEX", assetCode: "000902962", year: "2020", note: "", sn: "", model: "" },
+            "HCM825": { location: "ICD PHƯỚC LONG 3", assetCode: "000902887", year: "2020", note: "", sn: "", model: "" },
             "HCM826": { location: "ICD PHƯỚC LONG 3", assetCode: "000902920", year: "2020", note: "", sn: "", model: "" },
             "HCM827": { location: "ICD TANAMEXCO", assetCode: "000902892", year: "2020", note: "", sn: "", model: "" },
             "HCM828": { location: "ICD PHƯỚC LONG 3", assetCode: "000902916", year: "2020", note: "", sn: "", model: "" },
@@ -1240,7 +1494,7 @@
             "HCM835": { location: "ICD PHƯỚC LONG 3", assetCode: "000902927", year: "2020", note: "", sn: "", model: "" },
             "HCM836": { location: "ICD PHƯỚC LONG 3", assetCode: "000902921", year: "2020", note: "", sn: "", model: "" },
             "HCM837": { location: "ICD PHƯỚC LONG 3", assetCode: "000902903", year: "2020", note: "", sn: "", model: "" },
-            "HCM838": { location: "ICD PHƯỚC LONG 3", assetCode: "000902908", year: "2020", note: "", sn: "", model: "" },
+            "HCM838": { location: "Văn phòng GSKS", assetCode: "000902908", year: "2020", note: "", sn: "", model: "" },
             "HCM839": { location: "ICD PHƯỚC LONG 3", assetCode: "000902902", year: "2020", note: "", sn: "", model: "" },
             "HCM840": { location: "ICD PHƯỚC LONG 3", assetCode: "000902901", year: "2020", note: "", sn: "", model: "" },
             "HCM841": { location: "ICD PHƯỚC LONG 3", assetCode: "000968541", year: "2020", note: "", sn: "", model: "" },
@@ -1250,7 +1504,7 @@
             "HCM845": { location: "ICD PHƯỚC LONG 3", assetCode: "000968570", year: "2022", note: "", sn: "", model: "" },
             "HCM846": { location: "ICD TRANSIMEX", assetCode: "000968539", year: "2022", note: "", sn: "", model: "" },
             "HCM847": { location: "ICD TRANSIMEX", assetCode: "000968572", year: "2022", note: "", sn: "", model: "" },
-            "HCM848": { location: "ICD TRANSIMEX", assetCode: "000968598", year: "2022", note: "", sn: "", model: "" },
+            "HCM848": { location: "Văn phòng GSKS", assetCode: "000968598", year: "2022", note: "", sn: "", model: "" },
             "HCM849": { location: "ICD TRANSIMEX", assetCode: "000968577", year: "2022", note: "", sn: "", model: "" },
             "HCM850": { location: "ICD TRANSIMEX", assetCode: "000968580", year: "2022", note: "", sn: "", model: "" },
             "HCM851": { location: "ICD TRANSIMEX", assetCode: "000968537", year: "2022", note: "", sn: "", model: "" },
@@ -1276,7 +1530,7 @@
             "HCM871": { location: "KHO TRANSIMEX", assetCode: "000968573", year: "2022", note: "", sn: "", model: "" },
             "HCM872": { location: "KHO TRANSIMEX", assetCode: "000968534", year: "2022", note: "", sn: "", model: "" },
             "HCM873": { location: "KHO TRANSIMEX", assetCode: "000968589", year: "2022", note: "", sn: "", model: "" },
-            "HCM874": { location: "KHO TRANSIMEX", assetCode: "000968558", year: "2022", note: "", sn: "", model: "" },
+            "HCM874": { location: "Văn phòng GSKS", assetCode: "000968558", year: "2022", note: "", sn: "", model: "" },
             "HCM875": { location: "KHO TRANSIMEX", assetCode: "000968588", year: "2022", note: "", sn: "", model: "" },
             "HCM876": { location: "KHO TRANSIMEX", assetCode: "000968542", year: "2022", note: "", sn: "", model: "" },
             "HCM877": { location: "KHO TRANSIMEX", assetCode: "000968576", year: "2022", note: "", sn: "", model: "" },
@@ -1290,7 +1544,7 @@
             "HCM885": { location: "ICD TANAMEXCO", assetCode: "000968587", year: "2022", note: "", sn: "", model: "" },
             "HCM886": { location: "ICD PHƯỚC LONG 3", assetCode: "000968581", year: "2022", note: "", sn: "", model: "" },
             "HCM887": { location: "ICD PHƯỚC LONG 3", assetCode: "000968535", year: "2022", note: "", sn: "", model: "" },
-            "HCM888": { location: "ICD PHƯỚC LONG 3", assetCode: "000968530", year: "2022", note: "", sn: "", model: "" },
+            "HCM888": { location: "ICD PHƯỚC LONG 1", assetCode: "000968530", year: "2022", note: "", sn: "", model: "" },
             "HCM889": { location: "ICD PHƯỚC LONG 3", assetCode: "000968538", year: "2022", note: "", sn: "", model: "" },
             "HCM890": { location: "ICD PHƯỚC LONG 3", assetCode: "000968553", year: "2022", note: "", sn: "", model: "" },
             "HCM891": { location: "ICD PHƯỚC LONG 3", assetCode: "000968560", year: "2022", note: "", sn: "", model: "" },
@@ -1303,66 +1557,66 @@
             "HCM898": { location: "ICD PHƯỚC LONG 3", assetCode: "000968600", year: "2022", note: "", sn: "", model: "" },
             "HCM899": { location: "ICD PHƯỚC LONG 3", assetCode: "000968561", year: "2022", note: "", sn: "", model: "" },
             "HCM900": { location: "ICD PHƯỚC LONG 3", assetCode: "000968628", year: "2022", note: "", sn: "", model: "" },
-            "HCM001": { location: "ICD PHƯỚC LONG 3", assetCode: "000968624", year: "2022", note: "", sn: "", model: "" },
-            "HCM002": { location: "ICD PHƯỚC LONG 3", assetCode: "000968618", year: "2022", note: "", sn: "", model: "" },
-            "HCM003": { location: "ICD PHƯỚC LONG 3", assetCode: "000968634", year: "2022", note: "", sn: "", model: "" },
-            "HCM004": { location: "ICD TRANSIMEX", assetCode: "000968633", year: "2022", note: "", sn: "", model: "" },
-            "HCM005": { location: "ICD PHƯỚC LONG 3", assetCode: "000968612", year: "2022", note: "", sn: "", model: "" },
-            "HCM006": { location: "ICD TRANSIMEX", assetCode: "000968615", year: "2022", note: "", sn: "", model: "" },
-            "HCM007": { location: "ICD PHƯỚC LONG 3", assetCode: "000968626", year: "2022", note: "", sn: "", model: "" },
-            "HCM008": { location: "KHO TRANSIMEX", assetCode: "000968616", year: "2022", note: "", sn: "", model: "" },
-            "HCM009": { location: "KHO TRANSIMEX", assetCode: "000968632", year: "2022", note: "", sn: "", model: "" },
-            "HCM010": { location: "ICD TRANSIMEX", assetCode: "000968595", year: "2022", note: "", sn: "", model: "" },
-            "HCM011": { location: "ICD PHƯỚC LONG 3", assetCode: "000968593", year: "2022", note: "", sn: "", model: "" },
-            "HCM012": { location: "KHO TRANSIMEX", assetCode: "000968610", year: "2022", note: "", sn: "", model: "" },
-            "HCM013": { location: "ICD PHƯỚC LONG 3", assetCode: "000968606", year: "2022", note: "", sn: "", model: "" },
-            "HCM014": { location: "ICD TRANSIMEX", assetCode: "000968631", year: "2022", note: "", sn: "", model: "" },
-            "HCM015": { location: "ICD PHƯỚC LONG 3", assetCode: "000968607", year: "2022", note: "", sn: "", model: "" },
-            "HCM031": { location: "ICD PHƯỚC LONG 3", assetCode: "000968617", year: "2022", note: "", sn: "", model: "" },
-            "HCM032": { location: "KHO TRANSIMEX", assetCode: "000968614", year: "2022", note: "", sn: "", model: "" },
-            "HCM033": { location: "ICD PHƯỚC LONG 3", assetCode: "000968605", year: "2022", note: "", sn: "", model: "" },
-            "HCM034": { location: "ICD SOTRANS", assetCode: "000968594", year: "2022", note: "", sn: "", model: "" },
-            "HCM035": { location: "ICD PHƯỚC LONG 3", assetCode: "000968611", year: "2022", note: "", sn: "", model: "" },
-            "HCM036": { location: "ICD PHƯỚC LONG 3", assetCode: "000968596", year: "2022", note: "", sn: "", model: "" },
-            "HCM037": { location: "ICD PHƯỚC LONG 3", assetCode: "000968554", year: "2022", note: "", sn: "", model: "" },
-            "HCM038": { location: "ICD SOTRANS", assetCode: "000968582", year: "2022", note: "", sn: "", model: "" },
-            "HCM039": { location: "ICD PHƯỚC LONG 3", assetCode: "000968532", year: "2022", note: "", sn: "", model: "" },
-            "HCM040": { location: "ICD PHƯỚC LONG 3", assetCode: "000968545", year: "2022", note: "", sn: "", model: "" },
-            "HCM041": { location: "ICD PHƯỚC LONG 3", assetCode: "000968569", year: "2022", note: "", sn: "", model: "" },
-            "HCM042": { location: "KHO TRANSIMEX", assetCode: "000968601", year: "2022", note: "", sn: "", model: "" },
-            "HCM043": { location: "ICD PHƯỚC LONG 3", assetCode: "000968529", year: "2022", note: "", sn: "", model: "" },
-            "HCM045": { location: "ICD PHƯỚC LONG 3", assetCode: "000968548", year: "2022", note: "", sn: "", model: "" },
-            "HCM046": { location: "ICD TRANSIMEX", assetCode: "000968585", year: "2022", note: "", sn: "", model: "" },
-            "HCM047": { location: "KHO TRANSIMEX", assetCode: "000968549", year: "2022", note: "", sn: "", model: "" },
-            "HCM049": { location: "ICD PHƯỚC LONG 3", assetCode: "000968543", year: "2022", note: "", sn: "", model: "" },
-            "HCM055": { location: "KHO TRANSIMEX", assetCode: "000968625", year: "2022", note: "", sn: "", model: "" },
-            "HCM056": { location: "ICD SOTRANS", assetCode: "000968609", year: "2022", note: "", sn: "", model: "" },
-            "HCM057": { location: "ICD PHƯỚC LONG 3", assetCode: "000968622", year: "2022", note: "", sn: "", model: "" },
-            "HCM019": { location: "ICD PHƯỚC LONG 3", assetCode: "000968597", year: "2022", note: "", sn: "", model: "" },
-            "HCM023": { location: "ICD PHƯỚC LONG 3", assetCode: "000968620", year: "2022", note: "", sn: "", model: "" },
-            "HCM026": { location: "ICD SOTRANS", assetCode: "000968630", year: "2022", note: "", sn: "", model: "" },
-            "HCM028": { location: "ICD TRANSIMEX", assetCode: "000968604", year: "2022", note: "", sn: "", model: "" },
-            "HCM030": { location: "ICD TRANSIMEX", assetCode: "000968627", year: "2022", note: "", sn: "", model: "" },
+            "HCM001": { location: "Văn phòng GSKS", assetCode: "000968624", year: "2022", note: "", sn: "", model: "" },
+            "HCM002": { location: "Văn phòng GSKS", assetCode: "000968618", year: "2022", note: "", sn: "", model: "" },
+            "HCM003": { location: "Văn phòng GSKS", assetCode: "000968634", year: "2022", note: "", sn: "", model: "" },
+            "HCM004": { location: "Văn phòng GSKS", assetCode: "000968633", year: "2022", note: "", sn: "", model: "" },
+            "HCM005": { location: "Văn phòng GSKS", assetCode: "000968612", year: "2022", note: "", sn: "", model: "" },
+            "HCM006": { location: "Văn phòng GSKS", assetCode: "000968615", year: "2022", note: "", sn: "", model: "" },
+            "HCM007": { location: "Văn phòng GSKS", assetCode: "000968626", year: "2022", note: "", sn: "", model: "" },
+            "HCM008": { location: "Văn phòng GSKS", assetCode: "000968616", year: "2022", note: "", sn: "", model: "" },
+            "HCM009": { location: "Văn phòng GSKS", assetCode: "000968632", year: "2022", note: "", sn: "", model: "" },
+            "HCM010": { location: "Văn phòng GSKS", assetCode: "000968595", year: "2022", note: "", sn: "", model: "" },
+            "HCM011": { location: "Văn phòng GSKS", assetCode: "000968593", year: "2022", note: "", sn: "", model: "" },
+            "HCM012": { location: "Văn phòng GSKS", assetCode: "000968610", year: "2022", note: "", sn: "", model: "" },
+            "HCM013": { location: "Văn phòng GSKS", assetCode: "000968606", year: "2022", note: "", sn: "", model: "" },
+            "HCM014": { location: "Văn phòng GSKS", assetCode: "000968631", year: "2022", note: "", sn: "", model: "" },
+            "HCM015": { location: "Văn phòng GSKS", assetCode: "000968607", year: "2022", note: "", sn: "", model: "" },
+            "HCM031": { location: "Văn phòng GSKS", assetCode: "000968617", year: "2022", note: "", sn: "", model: "" },
+            "HCM032": { location: "Văn phòng GSKS", assetCode: "000968614", year: "2022", note: "", sn: "", model: "" },
+            "HCM033": { location: "Văn phòng GSKS", assetCode: "000968605", year: "2022", note: "", sn: "", model: "" },
+            "HCM034": { location: "Văn phòng GSKS", assetCode: "000968594", year: "2022", note: "", sn: "", model: "" },
+            "HCM035": { location: "Văn phòng GSKS", assetCode: "000968611", year: "2022", note: "", sn: "", model: "" },
+            "HCM036": { location: "Văn phòng GSKS", assetCode: "000968596", year: "2022", note: "", sn: "", model: "" },
+            "HCM037": { location: "Văn phòng GSKS", assetCode: "000968554", year: "2022", note: "", sn: "", model: "" },
+            "HCM038": { location: "Văn phòng GSKS", assetCode: "000968582", year: "2022", note: "", sn: "", model: "" },
+            "HCM039": { location: "Văn phòng GSKS", assetCode: "000968532", year: "2022", note: "", sn: "", model: "" },
+            "HCM040": { location: "Văn phòng GSKS", assetCode: "000968545", year: "2022", note: "", sn: "", model: "" },
+            "HCM041": { location: "Văn phòng GSKS", assetCode: "000968569", year: "2022", note: "", sn: "", model: "" },
+            "HCM042": { location: "Văn phòng GSKS", assetCode: "000968601", year: "2022", note: "", sn: "", model: "" },
+            "HCM043": { location: "Văn phòng GSKS", assetCode: "000968529", year: "2022", note: "", sn: "", model: "" },
+            "HCM045": { location: "Văn phòng GSKS", assetCode: "000968548", year: "2022", note: "", sn: "", model: "" },
+            "HCM046": { location: "Văn phòng GSKS", assetCode: "000968585", year: "2022", note: "", sn: "", model: "" },
+            "HCM047": { location: "Văn phòng GSKS", assetCode: "000968549", year: "2022", note: "", sn: "", model: "" },
+            "HCM049": { location: "Văn phòng GSKS", assetCode: "000968543", year: "2022", note: "", sn: "", model: "" },
+            "HCM055": { location: "Văn phòng GSKS", assetCode: "000968625", year: "2022", note: "", sn: "", model: "" },
+            "HCM056": { location: "Văn phòng GSKS", assetCode: "000968609", year: "2022", note: "", sn: "", model: "" },
+            "HCM057": { location: "Văn phòng GSKS", assetCode: "000968622", year: "2022", note: "", sn: "", model: "" },
+            "HCM019": { location: "Văn phòng GSKS", assetCode: "000968597", year: "2022", note: "", sn: "", model: "" },
+            "HCM023": { location: "Văn phòng GSKS", assetCode: "000968620", year: "2022", note: "", sn: "", model: "" },
+            "HCM026": { location: "Văn phòng GSKS", assetCode: "000968630", year: "2022", note: "", sn: "", model: "" },
+            "HCM028": { location: "Văn phòng GSKS", assetCode: "000968604", year: "2022", note: "", sn: "", model: "" },
+            "HCM030": { location: "Văn phòng GSKS", assetCode: "000968627", year: "2022", note: "", sn: "", model: "" },
             "HCM971": { location: "ICD PHƯỚC LONG 3", assetCode: "000968685", year: "2022", note: "", sn: "", model: "" },
             "HCM972": { location: "ICD PHƯỚC LONG 3", assetCode: "000968679", year: "2022", note: "", sn: "", model: "" },
             "HCM973": { location: "ICD PHƯỚC LONG 3", assetCode: "000968686", year: "2022", note: "", sn: "", model: "" },
             "HCM974": { location: "ICD PHƯỚC LONG 3", assetCode: "000968675", year: "2022", note: "", sn: "", model: "" },
             "HCM975": { location: "ICD PHƯỚC LONG 3", assetCode: "000968621", year: "2022", note: "", sn: "", model: "" },
-            "HCM976": { location: "KHO TRANSIMEX", assetCode: "000968657", year: "2022", note: "", sn: "", model: "" },
+            "HCM976": { location: "Văn phòng GSKS", assetCode: "000968657", year: "2022", note: "", sn: "", model: "" },
             "HCM977": { location: "KHO TRANSIMEX", assetCode: "000968619", year: "2022", note: "", sn: "", model: "" },
             "HCM978": { location: "KHO TRANSIMEX", assetCode: "000968650", year: "2022", note: "", sn: "", model: "" },
             "HCM979": { location: "KHO TRANSIMEX", assetCode: "000968674", year: "2022", note: "", sn: "", model: "" },
             "HCM980": { location: "KHO TRANSIMEX", assetCode: "000968668", year: "2022", note: "", sn: "", model: "" },
-            "HCM044": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902889", year: "2022", note: "Smart Lock KT181 | S/N: 7581203769 (VIỆT NAM)", sn: "7581203769", model: "Smart Lock KT181" },
-            "HCM048": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902899", year: "2022", note: "Smart Lock KT181 | S/N: 7581204684 (China)", sn: "7581204684", model: "Smart Lock KT181" },
-            "HCM050": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902896", year: "2022", note: "Smart Lock KT181 | S/N: 7581204889 (China)", sn: "7581204889", model: "Smart Lock KT181" },
-            "HCM051": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902924", year: "2022", note: "Smart Lock KT181 | S/N: 7581203124 (China)", sn: "7581203124", model: "Smart Lock KT181" },
-            "HCM052": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902923", year: "2022", note: "Smart Lock KT181 | S/N: 7581204626 (China)", sn: "7581204626", model: "Smart Lock KT181" },
-            "HCM053": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902884", year: "2022", note: "Smart Lock KT181 | S/N: 7581203135 (China)", sn: "7581203135", model: "Smart Lock KT181" },
-            "HCM054": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902893", year: "2022", note: "Smart Lock KT181 | S/N: 7581204428 (China)", sn: "7581204428", model: "Smart Lock KT181" },
-            "HCM058": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902900", year: "2022", note: "Smart Lock KT181 | S/N: 7581204427 (China)", sn: "7581204427", model: "Smart Lock KT181" },
-            "HCM059": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902904", year: "2022", note: "Smart Lock KT181 | S/N: 7581205009 (China)", sn: "7581205009", model: "Smart Lock KT181" },
-            "HCM060": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902919", year: "2022", note: "Smart Lock KT181 | S/N: 7581205018 (China)", sn: "7581205018", model: "Smart Lock KT181" },
+            "HCM044": { location: "Văn phòng GSKS", assetCode: "000902889", year: "2022", note: "Smart Lock KT181 | S/N: 7581203769 (VIỆT NAM)", sn: "7581203769", model: "Smart Lock KT181" },
+            "HCM048": { location: "Văn phòng GSKS", assetCode: "000902899", year: "2022", note: "Smart Lock KT181 | S/N: 7581204684 (China)", sn: "7581204684", model: "Smart Lock KT181" },
+            "HCM050": { location: "Văn phòng GSKS", assetCode: "000902896", year: "2022", note: "Smart Lock KT181 | S/N: 7581204889 (China)", sn: "7581204889", model: "Smart Lock KT181" },
+            "HCM051": { location: "Văn phòng GSKS", assetCode: "000902924", year: "2022", note: "Smart Lock KT181 | S/N: 7581203124 (China)", sn: "7581203124", model: "Smart Lock KT181" },
+            "HCM052": { location: "Văn phòng GSKS", assetCode: "000902923", year: "2022", note: "Smart Lock KT181 | S/N: 7581204626 (China)", sn: "7581204626", model: "Smart Lock KT181" },
+            "HCM053": { location: "Văn phòng GSKS", assetCode: "000902884", year: "2022", note: "Smart Lock KT181 | S/N: 7581203135 (China)", sn: "7581203135", model: "Smart Lock KT181" },
+            "HCM054": { location: "Văn phòng GSKS", assetCode: "000902893", year: "2022", note: "Smart Lock KT181 | S/N: 7581204428 (China)", sn: "7581204428", model: "Smart Lock KT181" },
+            "HCM058": { location: "Văn phòng GSKS", assetCode: "000902900", year: "2022", note: "Smart Lock KT181 | S/N: 7581204427 (China)", sn: "7581204427", model: "Smart Lock KT181" },
+            "HCM059": { location: "Văn phòng GSKS", assetCode: "000902904", year: "2022", note: "Smart Lock KT181 | S/N: 7581205009 (China)", sn: "7581205009", model: "Smart Lock KT181" },
+            "HCM060": { location: "Văn phòng GSKS", assetCode: "000902919", year: "2022", note: "Smart Lock KT181 | S/N: 7581205018 (China)", sn: "7581205018", model: "Smart Lock KT181" },
             "HCM801": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902890", year: "2022", note: "Smart Lock KL191-SL | S/N: 8181604657 (China)", sn: "8181604657", model: "Smart Lock KL191-SL" },
             "HCM802": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902911", year: "2022", note: "Smart Lock KL191-SL | S/N: 8181602463 (China)", sn: "8181602463", model: "Smart Lock KL191-SL" },
             "HCM803": { location: "Bộ phận Thủ tục HHXNK", assetCode: "000902894", year: "2022", note: "Smart Lock KL191-SL | S/N: 8181600286 (China)", sn: "8181600286", model: "Smart Lock KL191-SL" },
@@ -1462,14 +1716,32 @@
                 console.warn("Không thể lưu bộ nhớ cục bộ:", error);
             }
 
-            dbRef.set({
-                seals: seals,
-                transactions: transactions,
-                lastUpdated: Date.now()
-            }).catch(err => console.error("Lỗi đồng bộ Firebase Cloud:", err));
+            if (isFirebaseAvailable && dbRef) {
+                dbRef.set({
+                    seals: seals,
+                    transactions: transactions,
+                    lastUpdated: Date.now()
+                }).catch(err => console.warn("Tạm lưu cục bộ (chưa đồng bộ Firebase):", err));
+            }
+        }
+
+        function seedRawSealData() {
+            if (seals.length > 0) return;
+            const lines = RAW_SEAL_DATA.trim().split(NL);
+            lines.forEach(line => {
+                const parts = line.split('|').map(p => p.trim());
+                if (parts.length >= 5) {
+                    seals.push({ id: parts[1], assetCode: parts[3], location: parts[2], year: parts[4], status: 'Sẵn sàng', details: '' });
+                }
+            });
+            applyLiquidationMetadata(seals, true);
+            saveData();
+            renderContent();
         }
 
         function initData() {
+            updateConnectionBadge();
+            let loadedLocal = false;
             try {
                 const savedSeals = localStorage.getItem('sealData_v8');
                 const savedTxns = localStorage.getItem('txnData_v8');
@@ -1478,9 +1750,18 @@
                     transactions = savedTxns ? JSON.parse(savedTxns) : [];
                     applyLiquidationMetadata(seals, false);
                     renderContent();
+                    loadedLocal = true;
                 }
             } catch (error) {
                 console.warn("Không thể đọc bộ nhớ cục bộ:", error);
+            }
+
+            // Nếu mất mạng hoặc không tải được Firebase SDK: dùng ngay dữ liệu gốc nhúng sẵn
+            if (!isFirebaseAvailable || !dbRef) {
+                if (!loadedLocal) {
+                    seedRawSealData();
+                }
+                return;
             }
 
             if (firebaseListenerAttached) return;
@@ -1605,6 +1886,7 @@
                 }
             }
             else if (activeTab === 'transfer') container.innerHTML = renderTransfer();
+            else if (activeTab === 'rotation') container.innerHTML = renderRotationTab();
             else if (activeTab === 'history') container.innerHTML = renderHistory();
 
             lastRenderedSignature = computeDataSignature(seals, transactions);
@@ -1629,9 +1911,12 @@
 
                 locationHtml += `
                     <div class="list-item" style="cursor: pointer;" onclick="viewLocation('${loc}')" title="Nhấn để tra cứu danh sách seal tại đơn vị này">
-                        <div class="node-name">
-                            <span class="node-dot ${dotClass}"></span>
-                            <span>${loc}</span>
+                        <div class="node-name" style="flex-direction:column; align-items:flex-start; gap:2px;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <span class="node-dot ${dotClass}"></span>
+                                <span>${loc}</span>
+                            </div>
+                            ${LOCATION_OFFICERS[loc] ? `<div style="font-size:11.5px; color:#64748b; font-weight:500; padding-left:18px;">Phụ trách: <strong style="color:#0f172a;">${LOCATION_OFFICERS[loc]}</strong></div>` : `<div style="font-size:11.5px; color:#94a3b8; font-style:italic; padding-left:18px;">Chưa phân công (CV 1891)</div>`}
                         </div>
                         <div style="display:flex; align-items:center;">
                             <span class="badge ${badgeClass}">${count} SEAL</span>
@@ -1668,7 +1953,7 @@
                         <div>
                             <div class="stat-title">Tại Bộ phận Thủ tục</div>
                             <div class="stat-value">${stats['Bộ phận Thủ tục HHXNK'] || 0}</div>
-                            <div class="stat-sub">10 khai thác + ${liqStats.atTthhxnk} lưu tại chỗ chờ TL</div>
+                            <div class="stat-sub">10 đang khai thác (10 seal TL đã thanh lý)</div>
                         </div>
                         <div class="stat-card-icon">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -1721,7 +2006,7 @@
                         <h3>Chỉ đạo điều hành luân chuyển (Lãnh đạo Đội)</h3>
                         <p>1. Thực hiện bàn giao seal đang khai thác từ <strong>Bộ phận Thủ tục HHXNK</strong> sang <strong>Kho CFS Phước Long 3</strong>.</p>
                         <p>2. Thực hiện bàn giao seal đang khai thác từ <strong>Kho bãi cổng Transimex</strong> sang <strong>Kho ngoại quan Transimex</strong>.</p>
-                        <p>3. Đối với <strong>56 seal thanh lý (QĐ 2246/QĐ-HQKV2)</strong>: Giữ nguyên <strong>10 seal tại Bộ phận Thủ tục HHXNK</strong>; thu hồi <strong>46 seal tại các Kho, ICD</strong> về <strong>Văn phòng GSKS</strong> để chờ bàn giao Văn phòng Chi cục.</p>
+                        <p>3. Đối với <strong>56 seal thanh lý (QĐ 2246/QĐ-HQKV2)</strong>: Đã hoàn tất thanh lý/thu hồi <strong>56/56 thiết bị</strong> (bao gồm 46 seal tại các Kho, ICD và 10 seal tại Bộ phận Thủ tục HHXNK).</p>
                         <div class="alert-quota-badge">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                             ĐỊNH MỨC QUY ĐỊNH: Các ICD (Phước Long 1, Sotrans, Tanamexco) chỉ được giữ tối đa 02 seal dự phòng.
@@ -2051,37 +2336,94 @@
                 <div class="card" style="max-width: 850px; margin: 0 auto;">
                     <div class="card-header">
                         <span>Thông tin lệnh điều động thiết bị</span>
-                        <span style="font-family: var(--font-mono); font-size: 12px; color: var(--primary);">AUTO-VALIDATION ENABLED</span>
+                        <span style="font-family: var(--font-mono); font-size: 12px; color: var(--primary);">AUTO-VALIDATION & OCR IMPORT</span>
                     </div>
-                    <div class="card-body" style="padding: 28px;">
+                    <div class="card-body" style="padding: 24px;">
+                        <!-- KHUNG IMPORT BIÊN BẢN BÀN GIAO -->
+                        <div class="import-panel">
+                            <div class="import-panel-header">
+                                <div class="import-panel-title">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    Import Biên Bản Bàn Giao (Tự động điền & đối chiếu)
+                                </div>
+                                <button class="import-raw-toggle" onclick="openPasteHandoverModal()">Hoặc dán văn bản biên bản</button>
+                            </div>
+                            <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px;">
+                                Hỗ trợ ảnh chụp biên bản (<strong>.JPG, .PNG</strong>), file Word (<strong>.DOCX</strong>) hoặc <strong>.PDF</strong>. Hệ thống tự động đọc <em>Ngày bàn giao, Bên giao, Bên nhận, Mã Seal (HCMxxx)</em> và điền sẵn vào biểu mẫu bên dưới để bạn kiểm tra trước khi xác nhận.
+                            </div>
+                            <div class="import-actions-row">
+                                <input type="file" id="handoverFileInput" accept="image/*,.docx,.pdf" multiple style="display:none;" onchange="handleHandoverFileImport(event)" />
+                                <button class="btn-import" onclick="document.getElementById('handoverFileInput').click()">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                    Chọn 1 hoặc nhiều ảnh / .DOCX / .PDF biên bản
+                                </button>
+                                <span style="font-size: 12px; color: #64748b;">(Tự động nhận diện cán bộ theo CV 1891/CKKV4-GSKS)</span>
+                            </div>
+                            <div id="import-status" class="import-status"></div>
+                            <div id="import-preview" class="import-preview"></div>
+                            <div id="batch-queue-box" class="batch-queue-box"></div>
+                        </div>
+
                         <div id="transfer-msg" class="msg" style="display: none;"></div>
                         
                         <div class="grid-2">
                             <div class="form-group">
                                 <label>Đơn vị giao (Từ)</label>
-                                <select id="form-from">${optionsHtml}</select>
+                                <select id="form-from" onchange="handleLocationChange('from')">${optionsHtml}</select>
                             </div>
                             <div class="form-group">
                                 <label>Đơn vị nhận (Đến)</label>
-                                <select id="form-to">${optionsHtml.replace(/ \(Hiện có: \d+\)/g, '')}</select>
+                                <select id="form-to" onchange="handleLocationChange('to')">${optionsHtml.replace(/ \(Hiện có: \d+\)/g, '')}</select>
                             </div>
                         </div>
                         
                         <div class="form-group" style="position: relative;">
                             <label>Danh sách Mã Seal điều chuyển <span style="font-weight: 500; color: var(--text-muted);">(Gõ tìm tự động hoặc dán nhiều mã cách nhau dấu phẩy)</span></label>
-                            <textarea id="form-seal-ids" placeholder="Ví dụ: HCM811, HCM813..." oninput="handleSealInput()"></textarea>
+                            <textarea id="form-seal-ids" placeholder="Ví dụ: HCM863, HCM811..." oninput="handleSealInput()"></textarea>
                             <div id="seal-suggestions" class="suggestions-box"></div>
                             <div style="font-size: 13px; color: var(--primary-hover); margin-top: 8px; font-weight: 700; font-family: var(--font-mono);">TỔNG SỐ LƯỢNG HỢP LỆ: <span id="auto-qty" style="font-size: 15px;">0</span> SEAL</div>
                         </div>
                         
-                        <div class="form-group">
-                            <label>Họ tên cán bộ tiếp nhận <span style="font-weight: 500; color: var(--text-muted);">(Xác nhận bàn giao)</span></label>
-                            <input type="text" id="form-receiver" placeholder="Nhập đầy đủ họ tên cán bộ nhận...">
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Họ tên cán bộ giao <span style="font-weight: 500; color: var(--text-muted);">(Dùng khi xuất biên bản Word)</span></label>
+                                <input type="text" id="form-sender" list="official-officers-list" placeholder="Tự động điền theo đơn vị hoặc chọn tên...">
+                            </div>
+                            <div class="form-group">
+                                <label>Họ tên cán bộ tiếp nhận <span style="font-weight: 500; color: var(--text-muted);">(Xác nhận bàn giao)</span></label>
+                                <input type="text" id="form-receiver" list="official-officers-list" placeholder="Tự động điền theo đơn vị hoặc chọn tên...">
+                        <datalist id="official-officers-list">
+                            <option value="Trịnh Hoàng Long">ICD PHƯỚC LONG 3</option>
+                            <option value="Nguyễn Đình Hưng">KHO TRANSIMEX</option>
+                            <option value="Lâm Anh Vũ">Bộ phận Thủ tục HHXNK</option>
+                            <option value="Bùi Thế Công">ICD TRANSIMEX</option>
+                            <option value="Nguyễn Văn Tiến">KHO CFS PHƯỚC LONG 3</option>
+                            <option value="Nguyễn Văn Mạnh">ICD PHƯỚC LONG 1</option>
+                            <option value="Nguyễn Phi Hùng">ICD TANAMEXCO</option>
+                            <option value="Nguyễn Tiến Thành">ICD SOTRANS</option>
+                            <option value="Ngô Sĩ Thanh">ICD PHƯỚC LONG 3</option>
+                            <option value="Nguyễn Phước Trí">KHO TRANSIMEX</option>
+                                                    </datalist>
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Ngày trên biên bản <span style="font-weight: 500; color: var(--text-muted);">(Để trống sẽ lấy ngày hiện tại)</span></label>
+                                <input type="text" id="form-date" placeholder="VD: 16/11/2026">
+                            </div>
+                            <div class="form-group">
+                                <label>Loại thiết bị / Ghi chú biên bản</label>
+                                <input type="text" id="form-note" placeholder="VD: Hoạt động bình thường" value="Hoạt động bình thường">
+                            </div>
                         </div>
                         
-                        <div style="text-align: right; margin-top: 28px; border-top: 1px solid var(--border); padding-top: 22px;">
-                            <button class="btn" onclick="executeTransfer()" style="padding: 13px 26px; font-size: 14.5px;">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 21l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                        <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; border-top: 1px solid var(--border); padding-top: 20px;">
+                            <button class="btn-word" onclick="exportHandoverDocxFromForm()" title="Xuất file Word (.docx) đúng mẫu biên bản bàn giao">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                                Xuất Biên Bản Word (.DOCX)
+                            </button>
+                            <button class="btn" onclick="executeTransfer()" style="padding: 11px 24px; font-size: 14px;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 21l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
                                 Xác Nhận Bàn Giao Thiết Bị
                             </button>
                         </div>
@@ -2269,9 +2611,12 @@
             const exactSealIds = sealsToMove.map(s => s.id);
             seals.forEach(seal => { if (exactSealIds.includes(seal.id)) seal.location = to; });
 
+            const customDate = document.getElementById('form-date') ? document.getElementById('form-date').value.trim() : '';
             const now = new Date();
-            const timeStr = `${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')} ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
-            transactions.unshift({ id: 'TXN-' + Date.now(), time: timeStr, from, to, qty, receiver, details: exactSealIds.join(', ') });
+            const timeStr = customDate ? customDate + ' (Biên bản)' : `${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')} ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
+            const senderVal = document.getElementById('form-sender') ? document.getElementById('form-sender').value.trim() : '';
+            const noteVal = document.getElementById('form-note') ? document.getElementById('form-note').value.trim() : 'Hoạt động bình thường';
+            transactions.unshift({ id: 'TXN-' + Date.now(), time: timeStr, from, to, qty, sender: senderVal, receiver, note: noteVal, details: exactSealIds.join(', ') });
 
             saveData(); 
             
@@ -2282,6 +2627,11 @@
             document.getElementById('form-seal-ids').value = '';
             document.getElementById('auto-qty').innerText = '0';
             document.getElementById('form-receiver').value = '';
+            if (document.getElementById('form-date')) document.getElementById('form-date').value = '';
+            const prevEl = document.getElementById('import-preview');
+            if (prevEl) prevEl.style.display = 'none';
+            const stEl = document.getElementById('import-status');
+            if (stEl) stEl.style.display = 'none';
             
             updateTransferSelectOptions();
         }
@@ -2291,12 +2641,12 @@
             
             let rowsHtml = '';
             transactions.forEach(txn => {
+                let exportBtnHtml = `<button class="action-btn word" onclick="exportHandoverDocxFromTxn('${txn.id}')" title="Xuất biên bản bàn giao Word (.docx)">Xuất BB</button>`;
                 let deleteBtnHtml = '';
                 if (currentUser === 'admin') {
                     deleteBtnHtml = `<button class="action-btn delete" onclick="openDeleteModal('${txn.id}')">Xóa & Hoàn tác</button>`;
-                } else {
-                    deleteBtnHtml = `<span style="font-size: 12px; color: #94a3b8; font-style: italic;">Chỉ xem</span>`;
                 }
+                const actionsCellHtml = `<div style="display:flex; gap:6px; justify-content:center; align-items:center;">${exportBtnHtml}${deleteBtnHtml}</div>`;
 
                 rowsHtml += `
                     <tr>
@@ -2306,7 +2656,7 @@
                         <td style="text-align: center;"><span class="badge active">${txn.qty}</span></td>
                         <td style="font-weight: 600; color: var(--navy-dark);">${txn.receiver}</td>
                         <td style="font-size: 12.5px; color: var(--text-main); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono);" title="${txn.details}">${txn.details}</td>
-                        <td style="text-align: center;">${deleteBtnHtml}</td>
+                        <td style="text-align: center;">${actionsCellHtml}</td>
                     </tr>
                 `;
             });
@@ -2453,6 +2803,881 @@
                 transactions = transactions.filter(t => t.id !== txnId);
                 saveData(); closeModal(); renderContent();
             }, true);
+        }
+
+        // --- BẢNG ÁNH XẠ CÁN BỘ -> ĐƠN VỊ (Theo CV 1891/CKKV4-GSKS & Biên bản thực tế) ---
+        // --- DANH SÁCH NGƯỜI QUẢN LÝ SEAL CHÍNH THỨC THEO CÔNG VĂN 1891/CKKV4-GSKS NGÀY 16/12/2026 ---
+        const LOCATION_OFFICERS = {
+            'ICD PHƯỚC LONG 3': 'Trịnh Hoàng Long',
+            'KHO TRANSIMEX': 'Nguyễn Đình Hưng',
+            'Bộ phận Thủ tục HHXNK': 'Lâm Anh Vũ',
+            'ICD TRANSIMEX': 'Bùi Thế Công',
+            'KHO CFS PHƯỚC LONG 3': 'Nguyễn Văn Tiến',
+            'ICD PHƯỚC LONG 1': 'Nguyễn Văn Mạnh',
+            'ICD TANAMEXCO': 'Nguyễn Phi Hùng',
+            'ICD SOTRANS': 'Nguyễn Tiến Thành',
+            'Kho ngoại quan Transimex': '',
+            'ICD TÂY NAM': '',
+            'Văn phòng GSKS': ''
+        };
+
+        const OFFICER_TO_LOCATION = [
+            { name: 'trịnh hoàng long', loc: 'ICD PHƯỚC LONG 3' },
+            { name: 'ngô sĩ thanh', loc: 'ICD PHƯỚC LONG 3' },
+            { name: 'ngô sỉ thanh', loc: 'ICD PHƯỚC LONG 3' },
+            { name: 'nguyễn đình hưng', loc: 'KHO TRANSIMEX' },
+            { name: 'nguyễn phước trí', loc: 'KHO TRANSIMEX' },
+            { name: 'nguyễn phước tri', loc: 'KHO TRANSIMEX' },
+            { name: 'lâm anh vũ', loc: 'Bộ phận Thủ tục HHXNK' },
+            { name: 'bùi thế công', loc: 'ICD TRANSIMEX' },
+            { name: 'bùi thể công', loc: 'ICD TRANSIMEX' },
+            { name: 'nguyễn văn tiến', loc: 'KHO CFS PHƯỚC LONG 3' },
+            { name: 'nguyễn văn mạnh', loc: 'ICD PHƯỚC LONG 1' },
+            { name: 'nguyễn phi hùng', loc: 'ICD TANAMEXCO' },
+            { name: 'nguyễn tiến thành', loc: 'ICD SOTRANS' },
+            { name: 'trần duy trung', loc: '' }
+        ];
+
+        // Lấy tên chuẩn theo Công văn 1891
+        function getOfficialOfficer(loc) {
+            return LOCATION_OFFICERS[loc] || '';
+        }
+
+        function handleLocationChange(type) {
+            if (type === 'from') {
+                const loc = document.getElementById('form-from')?.value || '';
+                const senderEl = document.getElementById('form-sender');
+                if (senderEl) senderEl.value = getOfficialOfficer(loc);
+            } else if (type === 'to') {
+                const loc = document.getElementById('form-to')?.value || '';
+                const receiverEl = document.getElementById('form-receiver');
+                if (receiverEl) receiverEl.value = getOfficialOfficer(loc);
+            }
+        }
+
+        function removeVnTones(str) {
+            return (str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'D')
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function matchOfficerLocation(rawName) {
+            const norm = removeVnTones(rawName);
+            if (!norm) return '';
+            for (const item of OFFICER_TO_LOCATION) {
+                if (norm.includes(removeVnTones(item.name))) return item.loc;
+            }
+            return '';
+        }
+
+        function parseHandoverText(rawText) {
+            const text = (rawText || '').replace(/\r/g, '');
+            
+            // 1. Trích xuất ngày bàn giao: "ngày 16 tháng 11 năm 2026"
+            let handoverDate = '';
+            const dateMatch = text.match(/ng[àa]y\s*(\d{1,2})\s*th[áa]ng\s*(\d{1,2})\s*n[ăa]m\s*(\d{4})/i);
+            if (dateMatch) {
+                handoverDate = `${dateMatch[1].padStart(2, '0')}/${dateMatch[2].padStart(2, '0')}/${dateMatch[3]}`;
+            }
+
+            // 2. Trích xuất Bên giao & Bên nhận
+            let fromPerson = '';
+            let toPerson = '';
+            const fromMatch = text.match(/B[êe]n\s*giao\s*[:\-]?\s*([^\n]+?)(?:\s{2,}|Ch[ứu]c\s*v[ụu]|$)/i);
+            if (fromMatch) fromPerson = fromMatch[1].replace(/[\.:,]+$/g, '').trim();
+
+            const toMatch = text.match(/B[êe]n\s*nh[ậaâ]n\s*[:\-]?\s*([^\n]+?)(?:\s{2,}|Ch[ứu]c\s*v[ụu]|$)/i);
+            if (toMatch) toPerson = toMatch[1].replace(/[\.:,]+$/g, '').trim();
+
+            // 3. Trích xuất mã seal (chấp nhận khoảng trắng / dấu chấm do OCR như "HCM 863", "HCM.039")
+            const sealMatches = text.match(/HCM[\s\.\-]*\d{3}/gi) || [];
+            const sealIds = [...new Set(sealMatches.map(s => 'HCM' + s.replace(/\D/g, '').slice(-3)))];
+
+            // 4. Tự động suy luận đơn vị Giao / Nhận từ tên cán bộ hoặc vị trí hiện tại của seal đầu tiên
+            let fromLoc = matchOfficerLocation(fromPerson);
+            let toLoc = matchOfficerLocation(toPerson);
+            if (!fromLoc && sealIds.length > 0) {
+                const firstSeal = seals.find(s => s.id === sealIds[0]);
+                if (firstSeal) fromLoc = firstSeal.location;
+            }
+
+            return { handoverDate, fromPerson, toPerson, fromLoc, toLoc, sealIds };
+        }
+
+        function applyParsedHandover(parsed, sourceName) {
+            const previewEl = document.getElementById('import-preview');
+            const statusEl = document.getElementById('import-status');
+
+            if (parsed.fromLoc && document.getElementById('form-from')) {
+                document.getElementById('form-from').value = parsed.fromLoc;
+            }
+            if (parsed.toLoc && document.getElementById('form-to')) {
+                document.getElementById('form-to').value = parsed.toLoc;
+            }
+            if (parsed.sealIds.length > 0 && document.getElementById('form-seal-ids')) {
+                document.getElementById('form-seal-ids').value = parsed.sealIds.join(', ');
+                updateTransferQty();
+            }
+            if (parsed.fromPerson && document.getElementById('form-sender')) {
+                document.getElementById('form-sender').value = parsed.fromPerson;
+            }
+            if (parsed.toPerson && document.getElementById('form-receiver')) {
+                document.getElementById('form-receiver').value = parsed.toPerson;
+            }
+            if (parsed.handoverDate && document.getElementById('form-date')) {
+                document.getElementById('form-date').value = parsed.handoverDate;
+            }
+
+            // Kiểm tra cảnh báo seal thanh lý hoặc seal chưa khớp vị trí
+            let warnings = [];
+            parsed.sealIds.forEach(sid => {
+                const sObj = seals.find(s => s.id === sid);
+                if (!sObj) warnings.push(`Không tìm thấy mã <b>${sid}</b> trong hệ thống`);
+                else if (sObj.isLiquidation || LIQUIDATION_2246[sid]) warnings.push(`Mã <b>${sid}</b> thuộc diện thanh lý QĐ 2246`);
+                else if (parsed.fromLoc && sObj.location !== parsed.fromLoc) warnings.push(`Mã <b>${sid}</b> hiện đang ở <b>${sObj.location}</b> (khác ${parsed.fromLoc})`);
+            });
+
+            if (statusEl) {
+                statusEl.style.display = 'flex';
+                statusEl.style.color = '#047857';
+                statusEl.innerHTML = `✓ Đã trích xuất xong từ <b>${sourceName}</b> — vui lòng kiểm tra lại biểu mẫu bên dưới và bấm <b>Xác Nhận Bàn Giao Thiết Bị</b>.`;
+            }
+
+            if (previewEl) {
+                previewEl.style.display = 'block';
+                previewEl.innerHTML = `
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; margin-bottom: ${warnings.length ? '8px' : '0'};">
+                        <div><strong>Ngày BB:</strong> ${parsed.handoverDate || '<em>Chưa rõ</em>'}</div>
+                        <div><strong>Bên giao:</strong> ${parsed.fromPerson || '<em>Chưa rõ</em>'} ${parsed.fromLoc ? '→ <b>' + parsed.fromLoc + '</b>' : ''}</div>
+                        <div><strong>Bên nhận:</strong> ${parsed.toPerson || '<em>Chưa rõ</em>'} ${parsed.toLoc ? '→ <b>' + parsed.toLoc + '</b>' : ''}</div>
+                        <div><strong>Mã seal (${parsed.sealIds.length}):</strong> <span style="font-family:var(--font-mono); font-weight:700;">${parsed.sealIds.join(', ') || 'Không tìm thấy'}</span></div>
+                    </div>
+                    ${warnings.length ? `<div style="color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:6px 10px; border-radius:6px; font-size:12px;">⚠ Lưu ý kiểm tra: ${warnings.join(' • ')}</div>` : ''}
+                `;
+            }
+        }
+
+        let batchImportQueue = [];
+
+        async function extractTextFromHandoverFile(file, statusEl, prefixLabel) {
+            const lowerName = file.name.toLowerCase();
+            let extractedText = '';
+            if (lowerName.endsWith('.docx')) {
+                if (typeof mammoth === 'undefined') throw new Error('Chưa tải được thư viện đọc Word (.docx).');
+                const arrayBuffer = await file.arrayBuffer();
+                const result = await mammoth.extractRawText({ arrayBuffer });
+                extractedText = result.value || '';
+            } else if (lowerName.endsWith('.pdf')) {
+                if (typeof pdfjsLib === 'undefined') throw new Error('Chưa tải được thư viện đọc PDF.');
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                const arrayBuffer = await file.arrayBuffer();
+                const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                for (let p = 1; p <= pdfDoc.numPages; p++) {
+                    const page = await pdfDoc.getPage(p);
+                    const tc = await page.getTextContent();
+                    extractedText += tc.items.map(it => it.str).join(' ') + NL;
+                }
+                if (!extractedText.trim()) {
+                    throw new Error('PDF dạng ảnh scan — vui lòng lưu thành ảnh JPG/PNG để chạy OCR.');
+                }
+            } else {
+                if (typeof Tesseract === 'undefined') throw new Error('Chưa tải được bộ OCR Tesseract.js.');
+                const res = await Tesseract.recognize(file, 'vie+eng', {
+                    logger: m => {
+                        if (m.status === 'recognizing text' && statusEl) {
+                            const pct = Math.round((m.progress || 0) * 100);
+                            statusEl.innerHTML = `⏳ ${prefixLabel}Đang OCR <b>${file.name}</b>: <b>${pct}%</b>...`;
+                        }
+                    }
+                });
+                extractedText = res && res.data ? res.data.text : '';
+            }
+            return extractedText;
+        }
+
+        function validateBatchItem(item) {
+            const errors = [];
+            if (!item.sealIds || item.sealIds.length === 0) errors.push('Chưa nhận diện được mã seal');
+            if (!item.fromLoc) errors.push('Chưa rõ đơn vị giao');
+            if (!item.toLoc) errors.push('Chưa rõ đơn vị nhận');
+            if (item.fromLoc && item.toLoc && item.fromLoc === item.toLoc) errors.push('Trùng đơn vị giao/nhận');
+            item.sealIds.forEach(sid => {
+                const sObj = seals.find(s => s.id === sid);
+                if (!sObj) errors.push(`Không tìm thấy ${sid}`);
+                else if (sObj.isLiquidation || LIQUIDATION_2246[sid]) errors.push(`${sid} thuộc diện TL QĐ 2246`);
+                else if (item.fromLoc && sObj.location !== item.fromLoc) errors.push(`${sid} đang ở ${sObj.location}`);
+            });
+            return errors;
+        }
+
+        function renderBatchQueue() {
+            const box = document.getElementById('batch-queue-box');
+            if (!box) return;
+            if (batchImportQueue.length === 0) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                return;
+            }
+            box.style.display = 'block';
+            const locOptions = (selected) => '<option value="">-- Chọn --</option>' + LOCATIONS.map(l => `<option value="${l}" ${l === selected ? 'selected' : ''}>${l}</option>`).join('');
+
+            let rows = '';
+            let validCount = 0;
+            batchImportQueue.forEach((item, idx) => {
+                const errs = validateBatchItem(item);
+                const isOk = errs.length === 0;
+                if (isOk && item.checked) validCount++;
+                const rowClass = isOk ? '' : 'batch-err';
+                rows += `
+                    <tr class="${rowClass}">
+                        <td style="text-align:center;"><input type="checkbox" ${item.checked ? 'checked' : ''} onchange="batchImportQueue[${idx}].checked = this.checked; renderBatchQueue();" /></td>
+                        <td>
+                            <div style="font-weight:700; color:var(--navy-dark);">${item.fileName}</div>
+                            <div style="font-size:11px; color:#64748b;">Ngày: ${item.handoverDate || '—'}</div>
+                        </td>
+                        <td><select onchange="batchImportQueue[${idx}].fromLoc = this.value; renderBatchQueue();">${locOptions(item.fromLoc)}</select></td>
+                        <td><select onchange="batchImportQueue[${idx}].toLoc = this.value; renderBatchQueue();">${locOptions(item.toLoc)}</select></td>
+                        <td>
+                            <input type="text" value="${item.sealIds.join(', ')}" onchange="batchImportQueue[${idx}].sealIds = this.value.split(SPLIT_REGEX).map(x => x.trim().toUpperCase()).filter(Boolean); renderBatchQueue();" style="font-family:var(--font-mono); font-weight:700;" />
+                            ${errs.length ? `<div style="font-size:11px; color:#b91c1c; margin-top:3px;">⚠ ${errs.join(' • ')}</div>` : `<div style="font-size:11px; color:#047857; margin-top:3px;">✓ Hợp lệ (${item.sealIds.length} seal)</div>`}
+                        </td>
+                        <td><input type="text" value="${item.toPerson || ''}" placeholder="Người nhận..." onchange="batchImportQueue[${idx}].toPerson = this.value;" /></td>
+                        <td style="text-align:center;"><button class="action-btn delete" onclick="batchImportQueue.splice(${idx}, 1); renderBatchQueue();" title="Bỏ dòng này">✕</button></td>
+                    </tr>
+                `;
+            });
+
+            box.innerHTML = `
+                <div class="batch-queue-header">
+                    <span>Danh sách import hàng loạt (${batchImportQueue.length} biên bản • ${validCount} mục hợp lệ được chọn)</span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button class="btn-secondary" style="padding:6px 12px; font-size:12px; border-radius:6px; cursor:pointer;" onclick="batchImportQueue=[]; renderBatchQueue();">Xóa danh sách</button>
+                        <button class="btn" style="padding:6px 14px; font-size:12.5px;" onclick="commitBatchImport()">Lưu tất cả mục hợp lệ (${validCount})</button>
+                    </div>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="batch-table">
+                        <thead>
+                            <tr>
+                                <th style="width:36px; text-align:center;">Chọn</th>
+                                <th>File / Ngày</th>
+                                <th style="min-width:140px;">Từ đơn vị</th>
+                                <th style="min-width:140px;">Đến đơn vị</th>
+                                <th style="min-width:155px;">Mã Seal</th>
+                                <th style="min-width:130px;">Người nhận</th>
+                                <th style="width:44px; text-align:center;">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function commitBatchImport() {
+            const msgEl = document.getElementById('transfer-msg');
+            const now = new Date();
+            let successCount = 0;
+            let movedSealsTotal = 0;
+            const remaining = [];
+
+            batchImportQueue.forEach(item => {
+                if (!item.checked) { remaining.push(item); return; }
+                const errs = validateBatchItem(item);
+                if (errs.length > 0) { remaining.push(item); return; }
+
+                // Check ICD quota
+                if (ICD_LOCATIONS.includes(item.toLoc)) {
+                    const destCount = getStats()[item.toLoc] || 0;
+                    if (destCount + item.sealIds.length > 2) {
+                        remaining.push(item);
+                        return;
+                    }
+                }
+
+                item.sealIds.forEach(sid => {
+                    const sObj = seals.find(s => s.id === sid);
+                    if (sObj) sObj.location = item.toLoc;
+                });
+
+                const timeStr = item.handoverDate
+                    ? item.handoverDate + ' (Biên bản)'
+                    : `${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')} ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
+
+                transactions.unshift({
+                    id: 'TXN-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    time: timeStr,
+                    from: item.fromLoc,
+                    to: item.toLoc,
+                    qty: item.sealIds.length,
+                    sender: item.fromPerson || '',
+                    receiver: item.toPerson || ('Cán bộ ' + item.toLoc),
+                    note: 'Hoạt động bình thường',
+                    details: item.sealIds.join(', ')
+                });
+                successCount++;
+                movedSealsTotal += item.sealIds.length;
+            });
+
+            if (successCount > 0) saveData();
+            batchImportQueue = remaining;
+            renderBatchQueue();
+            updateTransferSelectOptions();
+
+            if (msgEl) {
+                msgEl.className = 'msg ' + (successCount > 0 ? 'success' : 'error');
+                msgEl.style.display = 'flex';
+                msgEl.innerHTML = successCount > 0
+                    ? `<span>✓ Đã nhập và cập nhật thành công <b>${successCount} biên bản</b> (<b>${movedSealsTotal} seal</b>) lên hệ thống.${remaining.length ? ` Còn lại ${remaining.length} mục chưa hợp lệ/bỏ chọn.` : ''}</span>`
+                    : `<span>Chưa có biên bản hợp lệ nào được chọn để lưu. Vui lòng kiểm tra các cảnh báo màu đỏ.</span>`;
+            }
+        }
+
+        async function handleHandoverFileImport(event) {
+            const files = Array.from((event.target && event.target.files) || []);
+            if (files.length === 0) return;
+
+            const statusEl = document.getElementById('import-status');
+            const previewEl = document.getElementById('import-preview');
+            if (previewEl) previewEl.style.display = 'none';
+            if (statusEl) {
+                statusEl.style.display = 'flex';
+                statusEl.style.color = '#0369a1';
+                statusEl.innerHTML = `⏳ Đang xử lý <b>${files.length}</b> file biên bản...`;
+            }
+
+            try {
+                if (files.length === 1) {
+                    const extractedText = await extractTextFromHandoverFile(files[0], statusEl, '');
+                    const parsed = parseHandoverText(extractedText);
+                    applyParsedHandover(parsed, files[0].name);
+                } else {
+                    const newItems = [];
+                    for (let i = 0; i < files.length; i++) {
+                        const f = files[i];
+                        try {
+                            const txt = await extractTextFromHandoverFile(f, statusEl, `[${i + 1}/${files.length}] `);
+                            const parsed = parseHandoverText(txt);
+                            newItems.push({ ...parsed, fileName: f.name, checked: true });
+                        } catch (fileErr) {
+                            newItems.push({
+                                fileName: f.name, handoverDate: '', fromPerson: '', toPerson: '',
+                                fromLoc: '', toLoc: '', sealIds: [], checked: false,
+                                readError: fileErr.message || String(fileErr)
+                            });
+                        }
+                    }
+                    batchImportQueue = batchImportQueue.concat(newItems);
+                    renderBatchQueue();
+                    if (statusEl) {
+                        statusEl.style.display = 'flex';
+                        statusEl.style.color = '#047857';
+                        statusEl.innerHTML = `✓ Đã quét xong <b>${files.length} biên bản</b>. Vui lòng rà soát bảng bên dưới rồi bấm <b>Lưu tất cả mục hợp lệ</b>.`;
+                    }
+                }
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.style.display = 'flex';
+                    statusEl.style.color = '#b91c1c';
+                    statusEl.innerHTML = `✖ Không thể đọc biên bản: ${err.message || err}`;
+                }
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        // --- XUẤT BIÊN BẢN BÀN GIAO FILE WORD (.DOCX CHUẨN MẪU ĐƠN VỊ) ---
+        function formatVietnameseDateLine(dateStr) {
+            const clean = (dateStr || '').replace(/\(Biên bản\)/gi, '').trim();
+            const m = clean.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (m) {
+                return `ngày ${m[1].padStart(2, '0')} tháng ${m[2].padStart(2, '0')} năm ${m[3]}`;
+            }
+            const now = new Date();
+            return `ngày ${String(now.getDate()).padStart(2, '0')} tháng ${String(now.getMonth() + 1).padStart(2, '0')} năm ${now.getFullYear()}`;
+        }
+
+        function inferOfficerByLocation(loc) {
+            if (LOCATION_OFFICERS && LOCATION_OFFICERS[loc]) return LOCATION_OFFICERS[loc];
+            const hit = OFFICER_TO_LOCATION.find(x => x.loc === loc);
+            if (!hit) return '';
+            return hit.name.replace(/\b\w/g, c => c.toUpperCase());
+        }
+
+        async function downloadHandoverWordFile({ dateStr, senderName, receiverName, fromLoc, toLoc, sealIds, noteText }) {
+            const formattedDate = formatVietnameseDateLine(dateStr);
+            const sealDisplay = sealIds.map(id => id.replace(/^HCM(\d{3})$/, 'HCM $1')).join(', ');
+            const isOld2020 = sealIds.every(id => {
+                const s = seals.find(x => x.id === id);
+                return s && String(s.year) === '2020';
+            });
+            const modelType = isOld2020 ? 'KT181-SL' : 'KT191-SL';
+            const cleanSender = senderName || (fromLoc ? inferOfficerByLocation(fromLoc) : '') || '..................................';
+            const cleanReceiver = receiverName || (toLoc ? inferOfficerByLocation(toLoc) : '') || '..................................';
+            const note = noteText || 'Hoạt động bình thường';
+            const fileNameBase = `Bien_ban_ban_giao_${sealIds.slice(0, 3).join('_') || 'seal'}`;
+
+            // Ưu tiên tạo file .docx chuẩn bằng thư viện docx.js
+            if (window.docx && window.docx.Document && window.docx.Packer) {
+                try {
+                    const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle } = window.docx;
+                    const noBorder = { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } };
+                    const solidBorder = { top: { style: BorderStyle.SINGLE, size: 6, color: '000000' }, bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000' }, left: { style: BorderStyle.SINGLE, size: 6, color: '000000' }, right: { style: BorderStyle.SINGLE, size: 6, color: '000000' } };
+
+                    const tr = (text, opts = {}) => new TextRun({ text, font: 'Times New Roman', size: opts.size || 26, bold: !!opts.bold, italics: !!opts.italics, underline: opts.underline ? {} : undefined });
+
+                    const docObj = new Document({
+                        sections: [{
+                            properties: { page: { margin: { top: 1134, bottom: 1134, left: 1418, right: 1134 } } },
+                            children: [
+                                new Table({
+                                    width: { size: 100, type: WidthType.PERCENTAGE },
+                                    borders: noBorder,
+                                    rows: [new TableRow({
+                                        children: [
+                                            new TableCell({
+                                                width: { size: 46, type: WidthType.PERCENTAGE },
+                                                borders: noBorder,
+                                                children: [
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [tr('CHI CỤC HẢI QUAN KHU VỰC II', { size: 22 })] }),
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 80 }, children: [tr('HẢI QUAN CK CSG KV4-BP GS&KS', { size: 22, bold: true, underline: true })] })
+                                                ]
+                                            }),
+                                            new TableCell({
+                                                width: { size: 54, type: WidthType.PERCENTAGE },
+                                                borders: noBorder,
+                                                children: [
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [tr('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { size: 22, bold: true })] }),
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 80 }, children: [tr('Độc lập – Tự do – Hạnh phúc', { size: 24, bold: true, underline: true })] })
+                                                ]
+                                            })
+                                        ]
+                                    })]
+                                }),
+                                new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 360, after: 200 }, children: [tr('BIÊN BẢN BÀN GIAO', { size: 28, bold: true })] }),
+                                new Paragraph({
+                                    indent: { firstLine: 567 },
+                                    spacing: { after: 140 },
+                                    children: [tr(`Hôm nay, ${formattedDate}, tại bộ phận Giám sát & Kiểm soát, chúng tôi gồm:`)]
+                                }),
+                                new Paragraph({
+                                    indent: { firstLine: 567 },
+                                    spacing: { after: 100 },
+                                    children: [tr('Bên giao: ', { bold: true }), tr(`${cleanSender}${fromLoc ? ' (' + fromLoc + ')' : ''}`), tr('        Chức vụ: công chức.')]
+                                }),
+                                new Paragraph({
+                                    indent: { firstLine: 567 },
+                                    spacing: { after: 140 },
+                                    children: [tr('Bên nhận: ', { bold: true }), tr(`${cleanReceiver}${toLoc ? ' (' + toLoc + ')' : ''}`), tr('        Chức vụ: công chức.')]
+                                }),
+                                new Paragraph({
+                                    indent: { firstLine: 567 },
+                                    spacing: { after: 140 },
+                                    children: [tr('Chúng tôi cùng thống nhất tiến hành bàn giao seal định vị, chi tiết như sau:')]
+                                }),
+                                new Table({
+                                    width: { size: 100, type: WidthType.PERCENTAGE },
+                                    rows: [
+                                        new TableRow({
+                                            children: [
+                                                new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [tr('STT', { size: 24, bold: true })] })] }),
+                                                new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [tr('LOẠI', { size: 24, bold: true })] })] }),
+                                                new TableCell({ width: { size: 40, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [tr('SỐ SEAL', { size: 24, bold: true })] })] }),
+                                                new TableCell({ width: { size: 30, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [tr('GHI CHÚ', { size: 24, bold: true })] })] })
+                                            ]
+                                        }),
+                                        new TableRow({
+                                            children: [
+                                                new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [tr('1', { size: 24 })] })] }),
+                                                new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [tr(modelType, { size: 24 })] })] }),
+                                                new TableCell({ width: { size: 40, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.LEFT, children: [tr(sealDisplay, { size: 24, bold: true })] })] }),
+                                                new TableCell({ width: { size: 30, type: WidthType.PERCENTAGE }, borders: solidBorder, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [tr(note, { size: 24 })] })] })
+                                            ]
+                                        })
+                                    ]
+                                }),
+                                new Paragraph({
+                                    indent: { firstLine: 567 },
+                                    spacing: { before: 200, after: 360 },
+                                    children: [tr('Hai bên bàn giao seal định vị điện tử theo chỉ đạo của Lãnh đạo Đội trong cuộc họp giao ban ngày 09/9/2026. Biên bản bàn giao lập thành 02 bản, có giá trị như nhau, mỗi bên 01 bản.')]
+                                }),
+                                new Table({
+                                    width: { size: 100, type: WidthType.PERCENTAGE },
+                                    borders: noBorder,
+                                    rows: [new TableRow({
+                                        children: [
+                                            new TableCell({
+                                                width: { size: 50, type: WidthType.PERCENTAGE },
+                                                borders: noBorder,
+                                                children: [
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1000 }, children: [tr('BÊN NHẬN', { bold: true })] }),
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [tr(cleanReceiver, { bold: true })] })
+                                                ]
+                                            }),
+                                            new TableCell({
+                                                width: { size: 50, type: WidthType.PERCENTAGE },
+                                                borders: noBorder,
+                                                children: [
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 1000 }, children: [tr('BÊN GIAO', { bold: true })] }),
+                                                    new Paragraph({ alignment: AlignmentType.CENTER, children: [tr(cleanSender, { bold: true })] })
+                                                ]
+                                            })
+                                        ]
+                                    })]
+                                })
+                            ]
+                        }]
+                    });
+
+                    const blob = await Packer.toBlob(docObj);
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileNameBase + '.docx';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    return;
+                } catch (e) {
+                    console.warn('Fallback sang định dạng .doc:', e);
+                }
+            }
+
+            // Fallback mở được trực tiếp bằng Microsoft Word nếu mất mạng / không tải được CDN docx.js
+            const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><style>body{font-family:'Times New Roman',serif;font-size:13pt;line-height:1.4;} table.b td,table.b th{border:1px solid #000;padding:6px 8px;}</style></head><body><table style="width:100%;border:none;"><tr><td style="text-align:center;width:46%;">CHI CỤC HẢI QUAN KHU VỰC II<br><b><u>HẢI QUAN CK CSG KV4-BP GS&KS</u></b></td><td style="text-align:center;width:54%;"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br><b><u>Độc lập – Tự do – Hạnh phúc</u></b></td></tr></table><h2 style="text-align:center;margin:24px 0 14px;">BIÊN BẢN BÀN GIAO</h2><p style="text-indent:28px;">Hôm nay, ${formattedDate}, tại bộ phận Giám sát & Kiểm soát, chúng tôi gồm:</p><p style="text-indent:28px;"><b>Bên giao:</b> ${cleanSender}${fromLoc ? ' (' + fromLoc + ')' : ''} &nbsp;&nbsp;&nbsp;&nbsp; Chức vụ: công chức.</p><p style="text-indent:28px;"><b>Bên nhận:</b> ${cleanReceiver}${toLoc ? ' (' + toLoc + ')' : ''} &nbsp;&nbsp;&nbsp;&nbsp; Chức vụ: công chức.</p><p style="text-indent:28px;">Chúng tôi cùng thống nhất tiến hành bàn giao seal định vị, chi tiết như sau:</p><table class="b" style="width:100%;border-collapse:collapse;"><tr><th>STT</th><th>LOẠI</th><th>SỐ SEAL</th><th>GHI CHÚ</th></tr><tr><td style="text-align:center;">1</td><td style="text-align:center;">${modelType}</td><td><b>${sealDisplay}</b></td><td style="text-align:center;">${note}</td></tr></table><p style="text-indent:28px;margin-top:16px;">Hai bên bàn giao seal định vị điện tử theo chỉ đạo của Lãnh đạo Đội trong cuộc họp giao ban ngày 09/9/2026. Biên bản bàn giao lập thành 02 bản, có giá trị như nhau, mỗi bên 01 bản.</p><table style="width:100%;border:none;margin-top:26px;"><tr><td style="text-align:center;width:50%;"><b>BÊN NHẬN</b><br><br><br><br><b>${cleanReceiver}</b></td><td style="text-align:center;width:50%;"><b>BÊN GIAO</b><br><br><br><br><b>${cleanSender}</b></td></tr></table></body></html>`;
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileNameBase + '.doc';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportHandoverDocxFromForm() {
+            const fromLoc = document.getElementById('form-from') ? document.getElementById('form-from').value : '';
+            const toLoc = document.getElementById('form-to') ? document.getElementById('form-to').value : '';
+            const sealIdsText = document.getElementById('form-seal-ids') ? document.getElementById('form-seal-ids').value.trim() : '';
+            const senderName = document.getElementById('form-sender') ? document.getElementById('form-sender').value.trim() : '';
+            const receiverName = document.getElementById('form-receiver') ? document.getElementById('form-receiver').value.trim() : '';
+            const dateStr = document.getElementById('form-date') ? document.getElementById('form-date').value.trim() : '';
+            const noteText = document.getElementById('form-note') ? document.getElementById('form-note').value.trim() : 'Hoạt động bình thường';
+
+            const sealIds = [...new Set(sealIdsText.split(SPLIT_REGEX).map(s => s.trim().toUpperCase()).filter(Boolean))];
+            if (sealIds.length === 0) {
+                alert('Vui lòng nhập ít nhất 01 Mã Seal trước khi xuất biên bản Word!');
+                return;
+            }
+            downloadHandoverWordFile({ dateStr, senderName, receiverName, fromLoc, toLoc, sealIds, noteText });
+        }
+
+        function exportHandoverDocxFromTxn(txnId) {
+            const txn = transactions.find(t => t.id === txnId);
+            if (!txn) return;
+            const sealIds = (txn.details || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+            downloadHandoverWordFile({
+                dateStr: txn.time || '',
+                senderName: txn.sender || '',
+                receiverName: txn.receiver || '',
+                fromLoc: txn.from || '',
+                toLoc: txn.to || '',
+                sealIds,
+                noteText: txn.note || 'Hoạt động bình thường'
+            });
+        }
+
+        function openPasteHandoverModal() {
+            const body = `
+                <p style="font-size:13px; color:var(--text-main); margin-bottom:10px;">Dán nội dung biên bản bàn giao (từ Word/PDF/Zalo) vào ô bên dưới để hệ thống tự động tách thông tin:</p>
+                <textarea id="pasteHandoverText" style="min-height:150px; font-family:inherit;" placeholder="Ví dụ:&#10;Hôm nay, ngày 16 tháng 11 năm 2026...&#10;Bên giao: Nguyễn Phước Trí&#10;Bên nhận: Nguyễn Tiến Thành&#10;KT191-SL | HCM 863 | Hoạt động bình thường"></textarea>
+            `;
+            showModal('Dán Văn Bản Biên Bản Bàn Giao', body, () => {
+                const raw = document.getElementById('pasteHandoverText').value;
+                if (!raw.trim()) { closeModal(); return; }
+                const parsed = parseHandoverText(raw);
+                closeModal();
+                applyParsedHandover(parsed, 'Văn bản dán trực tiếp');
+            });
+        }
+
+        // --- ĐỀ XUẤT LUÂN CHUYỂN SEAL ĐỊNH KỲ MỖI 3 THÁNG ---
+        let currentRotationProposals = [];
+
+        function getQuarterInfo() {
+            const now = new Date();
+            const q = Math.floor(now.getMonth() / 3) + 1;
+            const y = now.getFullYear();
+            const nextDate = new Date(now);
+            nextDate.setMonth(nextDate.getMonth() + 3);
+            const nextStr = `${String(nextDate.getDate()).padStart(2, '0')}/${String(nextDate.getMonth() + 1).padStart(2, '0')}/${nextDate.getFullYear()}`;
+            return { label: `Quý ${q}/${y}`, nextStr };
+        }
+
+        function computeRotationProposals() {
+            const activeSeals = seals.filter(s => !s.isLiquidation && !LIQUIDATION_2246[s.id]);
+            const byLoc = {};
+            LOCATIONS.forEach(l => byLoc[l] = []);
+            activeSeals.forEach(s => {
+                if (byLoc[s.location]) byLoc[s.location].push(s);
+            });
+
+            const proposals = [];
+            const usedIds = new Set();
+
+            const pickSeals = (loc, count, preferIds = []) => {
+                const pool = (byLoc[loc] || []).filter(s => !usedIds.has(s.id));
+                const picked = [];
+                // Ưu tiên danh sách mã đề xuất nếu còn ở đơn vị đó
+                preferIds.forEach(pid => {
+                    if (picked.length < count) {
+                        const hit = pool.find(s => s.id === pid);
+                        if (hit) { picked.push(hit); usedIds.add(hit.id); }
+                    }
+                });
+                // Bổ sung thêm cho đủ số lượng
+                for (const s of pool) {
+                    if (picked.length >= count) break;
+                    if (!usedIds.has(s.id)) { picked.push(s); usedIds.add(s.id); }
+                }
+                return picked;
+            };
+
+            // 1. Ưu tiên theo chỉ đạo: chuyển seal đang khai thác từ Bộ phận Thủ tục HHXNK sang KHO CFS PHƯỚC LONG 3
+            const ttSeals = pickSeals('Bộ phận Thủ tục HHXNK', 10, ['HCM801','HCM802','HCM803','HCM804','HCM805','HCM806','HCM807','HCM808','HCM809','HCM810']);
+            if (ttSeals.length > 0) {
+                proposals.push({
+                    id: 'ROT-1',
+                    title: 'Đề xuất 1 — Rút seal khỏi Bộ phận Thủ tục HHXNK',
+                    fromLoc: 'Bộ phận Thủ tục HHXNK',
+                    toLoc: 'KHO CFS PHƯỚC LONG 3',
+                    senderName: getOfficialOfficer('Bộ phận Thủ tục HHXNK') || 'Lâm Anh Vũ',
+                    receiverName: getOfficialOfficer('KHO CFS PHƯỚC LONG 3') || 'Nguyễn Văn Tiến',
+                    sealIds: ttSeals.map(s => s.id),
+                    reason: 'Thực hiện chỉ đạo bàn giao toàn bộ seal đang khai thác từ Bộ phận Thủ tục HHXNK sang Kho CFS Phước Long 3 để tăng hiệu quả sử dụng ngoài hiện trường.',
+                    priority: 'Ưu tiên cao'
+                });
+            }
+
+            // 2. Cân đối seal từ KHO TRANSIMEX sang Kho ngoại quan Transimex (nếu KNQ đang thiếu)
+            const knqCount = (byLoc['Kho ngoại quan Transimex'] || []).length;
+            if (knqCount < 10) {
+                const need = Math.min(10 - knqCount, 10);
+                const txToKnq = pickSeals('KHO TRANSIMEX', need, ['HCM875','HCM876','HCM877','HCM878','HCM879','HCM880','HCM881','HCM882','HCM883','HCM884']);
+                if (txToKnq.length > 0) {
+                    proposals.push({
+                        id: 'ROT-2',
+                        title: 'Đề xuất 2 — Cấp bổ sung cho Kho ngoại quan Transimex',
+                        fromLoc: 'KHO TRANSIMEX',
+                        toLoc: 'Kho ngoại quan Transimex',
+                        senderName: getOfficialOfficer('KHO TRANSIMEX') || 'Nguyễn Đình Hưng',
+                        receiverName: getOfficialOfficer('Kho ngoại quan Transimex') || 'Nguyễn Đình Hưng',
+                        sealIds: txToKnq.map(s => s.id),
+                        reason: `Kho ngoại quan Transimex hiện có ${knqCount} seal đang khai thác. Đề xuất tách ${txToKnq.length} seal từ Kho Transimex (CFS) sang theo dõi riêng theo loại hình kho.`,
+                        priority: 'Ưu tiên cao'
+                    });
+                }
+            }
+
+            // 3. Bổ sung dự phòng cho các ICD dưới định mức 02 seal (VD: ICD SOTRANS chỉ có 01 seal)
+            ['ICD SOTRANS', 'ICD TANAMEXCO', 'ICD PHƯỚC LONG 1'].forEach(icd => {
+                const cur = (byLoc[icd] || []).length;
+                if (cur < 2) {
+                    const need = 2 - cur;
+                    const srcLoc = (byLoc['KHO TRANSIMEX'] || []).filter(s => !usedIds.has(s.id)).length >= need ? 'KHO TRANSIMEX' : 'ICD PHƯỚC LONG 3';
+                    const picked = pickSeals(srcLoc, need, ['HCM824']);
+                    if (picked.length > 0) {
+                        proposals.push({
+                            id: 'ROT-ICD-' + icd.replace(/\s+/g, ''),
+                            title: `Đề xuất bổ sung dự phòng cho ${icd}`,
+                            fromLoc: srcLoc,
+                            toLoc: icd,
+                            senderName: getOfficialOfficer(srcLoc),
+                            receiverName: getOfficialOfficer(icd),
+                            sealIds: picked.map(s => s.id),
+                            reason: `${icd} hiện chỉ có ${cur}/02 seal theo định mức dự phòng. Điều chuyển ${picked.length} seal để đảm bảo thay thế khi đi tuyến hoặc sự cố kỹ thuật.`,
+                            priority: 'Cân đối định mức'
+                        });
+                    }
+                }
+            });
+
+            // 4. Đề xuất đảo vòng định kỳ 3 tháng giữa hai đơn vị nhiều seal nhất (ICD PL3 & KHO TRANSIMEX) nếu không có đề xuất ưu tiên khác
+            if (proposals.length === 0) {
+                const pl3Seals = pickSeals('ICD PHƯỚC LONG 3', 3);
+                const txSeals = pickSeals('KHO TRANSIMEX', 3);
+                if (pl3Seals.length > 0 && txSeals.length > 0) {
+                    proposals.push({
+                        id: 'ROT-Q-A',
+                        title: 'Đảo vòng định kỳ 3 tháng (Chiều 1)',
+                        fromLoc: 'ICD PHƯỚC LONG 3',
+                        toLoc: 'KHO TRANSIMEX',
+                        senderName: getOfficialOfficer('ICD PHƯỚC LONG 3'),
+                        receiverName: getOfficialOfficer('KHO TRANSIMEX'),
+                        sealIds: pl3Seals.map(s => s.id),
+                        reason: 'Luân chuyển đều tần suất sử dụng và kiểm tra tình trạng pin/tín hiệu GPS giữa ICD Phước Long 3 và Kho Transimex.',
+                        priority: 'Định kỳ 3 tháng'
+                    });
+                    proposals.push({
+                        id: 'ROT-Q-B',
+                        title: 'Đảo vòng định kỳ 3 tháng (Chiều 2)',
+                        fromLoc: 'KHO TRANSIMEX',
+                        toLoc: 'ICD PHƯỚC LONG 3',
+                        senderName: getOfficialOfficer('KHO TRANSIMEX'),
+                        receiverName: getOfficialOfficer('ICD PHƯỚC LONG 3'),
+                        sealIds: txSeals.map(s => s.id),
+                        reason: 'Đảo vòng thiết bị tương ứng nhằm giữ nguyên tổng định mức tại hai bộ phận nhưng tránh thiết bị nằm tồn lâu ngày.',
+                        priority: 'Định kỳ 3 tháng'
+                    });
+                }
+            }
+
+            currentRotationProposals = proposals;
+            return proposals;
+        }
+
+        function renderRotationTab() {
+            const qInfo = getQuarterInfo();
+            const lastRotDate = localStorage.getItem('seal_last_rotation_date') || 'Chưa ghi nhận';
+            const proposals = computeRotationProposals();
+
+            let cardsHtml = '';
+            if (proposals.length === 0) {
+                cardsHtml = `<div class="card card-body" style="text-align:center; padding:40px; color:var(--text-muted);">Hiện tại các bộ phận đã cân đối đủ số lượng seal đang khai thác.</div>`;
+            } else {
+                proposals.forEach((p, idx) => {
+                    const badgeStyle = p.priority === 'Ưu tiên cao'
+                        ? 'background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;'
+                        : 'background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4;';
+                    cardsHtml += `
+                        <div class="rotation-card">
+                            <div class="rotation-card-top">
+                                <div>
+                                    <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">${p.title}</div>
+                                    <div class="rotation-route">
+                                        <span>${p.fromLoc}</span>
+                                        <span style="color:#0284c7;">→</span>
+                                        <span>${p.toLoc}</span>
+                                        <span class="badge active">${p.sealIds.length} SEAL</span>
+                                    </div>
+                                </div>
+                                <span style="font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:99px; ${badgeStyle}">${p.priority}</span>
+                            </div>
+                            <div class="rotation-officers">
+                                <strong>Bên giao:</strong> ${p.senderName || '<em>Chưa phân công</em>'} &nbsp;|&nbsp;
+                                <strong>Bên nhận:</strong> ${p.receiverName || '<em>Chưa phân công</em>'}
+                            </div>
+                            <div style="font-size:12.5px; color:var(--text-main); margin-bottom:10px;">${p.reason}</div>
+                            <div class="rotation-seals">${p.sealIds.join(', ')}</div>
+                            <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+                                <button class="btn btn-secondary" style="padding:8px 14px; font-size:13px;" onclick="previewRotationWord(${idx})">
+                                    Xem / Tải trước Biên bản Word
+                                </button>
+                                <button class="btn" style="padding:8px 18px; font-size:13px;" onclick="approveAndExportRotation(${idx})">
+                                    ✓ Đồng ý điều chuyển & Xuất Biên Bản
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            return `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+                    <h1 class="page-title" style="margin-bottom:0;">Đề Xuất Điều Chuyển Seal Định Kỳ (Mỗi 3 Tháng)</h1>
+                    <button class="btn btn-secondary" onclick="switchTab('dashboard')">Về Trung tâm điều hành</button>
+                </div>
+
+                <div class="rotation-banner">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+                        <div>
+                            <div style="font-size:14px; font-weight:800; color:#0c4a6e; margin-bottom:4px;">Kỳ đề xuất hiện tại: ${qInfo.label}</div>
+                            <div style="font-size:13px; color:#0369a1;">Lần luân chuyển gần nhất: <strong>${lastRotDate}</strong> • Chu kỳ đề xuất tiếp theo: <strong>${qInfo.nextStr}</strong> (3 tháng/lần)</div>
+                            <div style="font-size:12.5px; color:var(--text-main); margin-top:6px;">Hệ thống tự động quét <strong>104 seal đang khai thác</strong> (tự động loại trừ 56 seal thanh lý QĐ 2246), ghép đúng tên công chức phụ trách theo Công văn 1891/CKKV4-GSKS và xuất file Word <strong>.DOCX</strong> ngay khi bạn bấm Đồng ý.</div>
+                        </div>
+                    </div>
+                </div>
+
+                ${cardsHtml}
+            `;
+        }
+
+        function previewRotationWord(idx) {
+            const p = currentRotationProposals[idx];
+            if (!p) return;
+            const now = new Date();
+            const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+            downloadHandoverWordFile({
+                dateStr,
+                senderName: p.senderName,
+                receiverName: p.receiverName,
+                fromLoc: p.fromLoc,
+                toLoc: p.toLoc,
+                sealIds: p.sealIds,
+                noteText: 'Hoạt động bình thường (Đề xuất luân chuyển 3 tháng)'
+            });
+        }
+
+        function approveAndExportRotation(idx) {
+            const p = currentRotationProposals[idx];
+            if (!p) return;
+
+            const body = `
+                <p style="font-size:14px; color:var(--text-dark); margin-bottom:10px;">
+                    Xác nhận đồng ý điều chuyển <b>${p.sealIds.length} seal</b> từ <b>${p.fromLoc}</b> sang <b>${p.toLoc}</b>?
+                </p>
+                <div style="font-size:12.5px; color:var(--text-main); background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+                    <div><strong>Bên giao:</strong> ${p.senderName || '—'}</div>
+                    <div><strong>Bên nhận:</strong> ${p.receiverName || '—'}</div>
+                    <div style="margin-top:4px; font-family:var(--font-mono); color:#0369a1; font-weight:700;">${p.sealIds.join(', ')}</div>
+                </div>
+                <p style="font-size:12.5px; color:#047857; font-weight:600; margin-bottom:0;">
+                    Sau khi bấm Xác nhận, hệ thống sẽ cập nhật ngay vị trí thiết bị, ghi vào Nhật ký giao dịch và tự động tải xuống Biên bản bàn giao Word (.DOCX).
+                </p>
+            `;
+
+            showModal('Phê Duyệt Đề Xuất & Xuất Biên Bản', body, () => {
+                // 1. Cập nhật vị trí seal
+                seals.forEach(s => {
+                    if (p.sealIds.includes(s.id)) s.location = p.toLoc;
+                });
+
+                // 2. Ghi nhận giao dịch & ngày luân chuyển gần nhất
+                const now = new Date();
+                const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+                const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} ${dateStr}`;
+                transactions.unshift({
+                    id: 'TXN-ROT-' + Date.now(),
+                    time: timeStr,
+                    from: p.fromLoc,
+                    to: p.toLoc,
+                    qty: p.sealIds.length,
+                    sender: p.senderName || '',
+                    receiver: p.receiverName || ('Cán bộ ' + p.toLoc),
+                    note: 'Hoạt động bình thường (Luân chuyển định kỳ 3 tháng)',
+                    details: p.sealIds.join(', ')
+                });
+                try { localStorage.setItem('seal_last_rotation_date', dateStr); } catch (e) {}
+
+                saveData();
+                closeModal();
+                renderContent();
+
+                // 3. Tự động xuất file Word biên bản bàn giao ngay lập tức
+                downloadHandoverWordFile({
+                    dateStr,
+                    senderName: p.senderName,
+                    receiverName: p.receiverName,
+                    fromLoc: p.fromLoc,
+                    toLoc: p.toLoc,
+                    sealIds: p.sealIds,
+                    noteText: 'Hoạt động bình thường'
+                });
+            });
         }
 
         checkAuth();
